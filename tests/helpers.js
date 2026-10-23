@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { WIDTH, HEIGHT, TOWERS, getMap, getPathLength, createGame, canPlace, placeTower, upgradeTower, startWave, step, waveInfo } from '../src/engine.js';
+import { WIDTH, HEIGHT, TOWERS, getMap, getPathLength, getTowerStats, createGame, canPlace, placeTower, upgradeTower, startWave, step, waveInfo } from '../src/engine.js';
 
 export function pointAt(mapId, distance) {
   const path = getMap(mapId).path;
@@ -64,7 +64,7 @@ export function distantBloon(state, tower, id = 1003, layer = 7) {
 }
 
 const pathSamples = new Map();
-function bestBuildSpot(state, type) {
+export function bestBuildSpot(state, type, spreadFire = false) {
   if (!pathSamples.has(state.mapId)) {
     const samples = [];
     for (let distance = 20; distance < getPathLength(state.mapId); distance += 20) samples.push(pointAt(state.mapId, distance));
@@ -75,7 +75,12 @@ function bestBuildSpot(state, type) {
   for (let y = 36; y <= HEIGHT - 36; y += 24) {
     for (let x = 36; x <= WIDTH - 36; x += 24) {
       if (!canPlace(state, type, x, y).ok) continue;
-      const score = pathSamples.get(state.mapId).reduce((sum, point) => sum + (Math.hypot(point.x - x, point.y - y) <= range ? 1 : 0), 0);
+      const score = pathSamples.get(state.mapId).reduce((sum, point) => {
+        if (Math.hypot(point.x - x, point.y - y) > range) return sum;
+        const alreadyBurning = spreadFire && state.towers.some((tower) => tower.type === 'fire'
+          && Math.hypot(point.x - tower.x, point.y - tower.y) <= getTowerStats(tower).range);
+        return sum + (alreadyBurning ? 0.1 : 1);
+      }, 0);
       if (!best || score > best.score) best = { x, y, score };
     }
   }
@@ -99,17 +104,66 @@ export function investForCampaign(state) {
   }
 }
 
-/** A reproducible patrol funded exclusively by starting money, pops, and wave bonuses. */
-export function playCampaign(mapId = 'meadow', rounds = 31) {
+const optimizedPlans = new WeakMap();
+export function investOptimizedCampaign(state) {
+  let plan = optimizedPlans.get(state);
+  if (!plan) {
+    plan = {
+      index: 0,
+      actions: [
+        ['buy', 'fire'], ['upgrade', 0], ['buy', 'bomb'], ['upgrade', 0],
+        ['buy', 'ice'], ['upgrade', 2], ['upgrade', 2], ['upgrade', 0],
+        ['upgrade', 1], ['upgrade', 1], ['upgrade', 1], ['buy', 'fire'],
+        ['upgrade', 3], ['upgrade', 3], ['upgrade', 3], ['buy', 'bomb'],
+        ['upgrade', 4], ['upgrade', 4], ['upgrade', 4], ['upgrade', 2],
+      ],
+    };
+    optimizedPlans.set(state, plan);
+  }
+  while (true) {
+    if (plan.index >= plan.actions.length) {
+      const index = state.towers.length;
+      plan.actions.push(['buy', index % 2 ? 'bomb' : 'fire'], ['upgrade', index], ['upgrade', index], ['upgrade', index]);
+    }
+    const [action, value] = plan.actions[plan.index];
+    if (action === 'buy') {
+      if (state.cash < TOWERS[value].cost) return;
+      const spot = bestBuildSpot(state, value, value === 'fire');
+      if (!spot) return;
+      assert.equal(placeTower(state, value, spot.x, spot.y).ok, true);
+    } else {
+      const tower = state.towers[value];
+      if (state.cash < TOWERS[tower.type].upgrades[tower.level].cost) return;
+      assert.equal(upgradeTower(state, tower.id).ok, true);
+    }
+    plan.index += 1;
+  }
+}
+
+/** Record the former strategy without requiring it to survive the harder siege. */
+export function traceCampaign(mapId = 'meadow', rounds = 31, invest = investForCampaign) {
   const state = createGame(mapId);
+  let firstLeakRound = null;
+  const history = [];
   for (let round = 1; round <= rounds; round++) {
-    investForCampaign(state);
+    invest(state);
     const cashBefore = state.cash; const popsBefore = state.pops;
     assert.equal(startWave(state).ok, true);
     finishWave(state);
-    assert.equal(state.status, 'ready', `${mapId}: earned-income defense failed on wave ${round}`);
     assert.equal(state.round, round);
-    assert.equal(state.cash - cashBefore, state.pops - popsBefore + waveInfo(round).bonus);
+    if (state.lives < 100 && firstLeakRound === null) firstLeakRound = round;
+    history.push({ round, lives: state.lives, cash: state.cash, towers: state.towers.length, status: state.status });
+    if (state.status === 'lost') break;
+    assert.equal(state.status, 'ready');
+    assert.equal(state.cash - cashBefore, state.pops - popsBefore + waveInfo(round, state.mapId).bonus);
   }
+  return { state, firstLeakRound, history };
+}
+
+/** A reproducible patrol funded exclusively by starting money, pops, and wave bonuses. */
+export function playCampaign(mapId = 'meadow', rounds = 31) {
+  const { state } = traceCampaign(mapId, rounds, investOptimizedCampaign);
+  assert.equal(state.status, 'ready', `${mapId}: earned-income defense failed on wave ${state.round}`);
+  assert.equal(state.round, rounds);
   return state;
 }

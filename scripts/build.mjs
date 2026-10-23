@@ -29,4 +29,4 @@ try {
   if (error.code !== 'ENOENT') throw error;
 }
 
-console.log('Built Pop Patrol in dist/. Ready for any static host, including GitHub Pages.');
+console.log('Built Aegis of Olympus in dist/. Ready for any static host, including GitHub Pages.');

@@ -95,14 +95,27 @@ button:disabled {
   font-size:29px;
   font-weight:850;
   letter-spacing:-1.25px;
+  flex-shrink:0;
 }
 
-.brand-light {
-  font-weight:500;
+.brand-wordmark {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
 }
 
-.brand-dot {
-  color:var(--orange);
+.brand-name {
+  font-size:29px;
+  line-height:.95;
+  letter-spacing:-1px;
+}
+
+.brand-subtitle {
+  font-size:9px;
+  font-weight:650;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:#778166;
 }
 
 .brand-mark {
@@ -110,23 +123,22 @@ button:disabled {
   height:46px;
   display:grid;
   place-items:center;
-  background:var(--orange);
+  background:var(--green);
   border-radius:13px 13px 17px 17px;
-  transform:rotate(-7deg);
+  transform:rotate(-4deg);
 }
 
 .brand-mark svg {
   width:30px;
   height:37px;
-  fill:#fff5df;
-  stroke:#fff5df;
+  fill:#ecd697;
+  stroke:#ecd697;
   stroke-width:1.5;
 }
 
-.brand-mark .balloon-shine {
-  fill:none;
-  stroke:#efad7d;
-  stroke-width:2.5;
+.brand-mark .aegis-bolt {
+  fill:var(--green);
+  stroke:none;
   stroke-linecap:round;
 }
 
@@ -704,7 +716,8 @@ h1 span {
   display:inline-block;
   width:9px;
   height:11px;
-  border-radius:50% 50% 45% 45%;
+  border-radius:4px 4px 2px 2px;
+  clip-path:polygon(0 0,100% 0,100% 65%,50% 100%,0 65%);
   background:currentColor;
   box-shadow:inset 2px 1px 0 #ffffff70;
 }
@@ -712,7 +725,8 @@ h1 span {
 .threat-frost { background:#e3f1f4; color:#467f99; }
 .threat-ceramic { background:#f5e2d7; color:#9c644a; }
 .threat-blimp { background:#e7e5f2; color:#6e628e; }
-.threat-blimp .threat-mark { width:16px; height:9px; }
+.threat-blimp .threat-mark { width:12px; height:12px; }
+.threat-fortified { background:#ece3ef; color:#845e93; }
 
 .enemy-guide {
   display:grid;
@@ -1709,6 +1723,8 @@ kbd {
     font-size:25px;
     gap:8px;
   }
+  .brand-name { font-size:25px; }
+  .brand-subtitle { font-size:8px; letter-spacing:1.5px; }
   .brand-mark {
     width:33px;
     height:38px;

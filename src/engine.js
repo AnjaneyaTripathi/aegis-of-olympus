@@ -16,6 +16,13 @@ const MAX_LEVEL = 3;
 const MAX_SHOTS = 180;
 const MAX_EFFECTS = 200;
 const MAX_BLOONS = 180;
+export const MAP_DIFFICULTY = {
+  meadow: { health: 1, speed: 1, density: 1 },
+  creek: { health: 1, speed: 1, density: 1 },
+  dunes: { health: 1, speed: 1, density: 1 },
+  frost: { health: 1.12, speed: 1.06, density: 1.06 },
+  dusk: { health: 1.22, speed: 1.12, density: 1.12 },
+};
 function geometry(path) {
   const segments = path.slice(1).map((point, index) => ({
     from: path[index], to: point,
@@ -44,7 +51,7 @@ export const TOWERS = {
   },
   tack: {
     name: 'Ares', cost: 300, range: 82, interval: 1.05, damage: 1,
-    color: '#c56765', description: 'The war god sends spinning blades into every nearby balloon.',
+    color: '#c56765', description: 'The war god sends spinning blades into every nearby cursed spirit.',
     upgrades: [
       { name: 'Longer blades', cost: 240, description: 'Spinning blades reach a wider circle.' },
       { name: 'Twin edges', cost: 420, description: 'Every blade cuts through two layers.' },
@@ -53,7 +60,7 @@ export const TOWERS = {
   },
   ice: {
     name: 'Poseidon', cost: 380, range: 99, interval: 1.65, damage: 1,
-    color: '#67bfce', description: 'Slowing tides hold a crowd in place. Frost balloons resist his waters.',
+    color: '#67bfce', description: 'Slowing tides hold a crowd in place. Northwind Wraiths resist his waters.',
     upgrades: [
       { name: 'Rising tide', cost: 240, description: 'Wider waters slow enemies for longer.' },
       { name: 'Undertow', cost: 440, description: 'Two-layer waves with a stronger slowing current.' },
@@ -66,7 +73,7 @@ export const TOWERS = {
     upgrades: [
       { name: 'Bigger boom', cost: 340, description: 'A larger blast with three-layer damage.' },
       { name: 'Quick fuse', cost: 560, description: 'Faster reloads and a little more range.' },
-      { name: 'Meteor shot', cost: 1050, description: 'Huge explosions that pop five layers.' },
+      { name: 'Meteor shot', cost: 1050, description: 'Huge explosions shatter five cursed layers.' },
     ],
   },
   super: {
@@ -89,7 +96,7 @@ export const TOWERS = {
   },
   fire: {
     name: 'Hestia', cost: 650, range: 100, interval: 1.25, damage: 1,
-    color: '#ee8553', description: 'Sacred flames burn nearby balloons and melt bronze armor over time.',
+    color: '#ee8553', description: 'Sacred flames burn cursed spirits and melt bronze armor over time.',
     upgrades: [
       { name: 'Sacred embers', cost: 420, description: 'Stronger flames burn longer and reach farther.' },
       { name: 'Blazing hearth', cost: 680, description: 'Faster pulses strike two layers at once.' },
@@ -213,29 +220,29 @@ function positionCheck(towers, x, y, mapId = DEFAULT_MAP_ID, version = 3) {
   };
   const { margin, clearance, radius, spacing } = footprint;
   if (!Number.isFinite(x) || !Number.isFinite(y) || x < margin || y < margin || x > WIDTH - margin || y > HEIGHT - margin) {
-    return { ok: false, reason: 'Keep your tower inside the garden.' };
+    return { ok: false, reason: 'Place the god within the battlefield.' };
   }
   const map = version === 2 ? getHistoricalMapV2(mapId) : getMap(mapId);
-  if (!map) return { ok: false, reason: 'This garden is unavailable.' };
+  if (!map) return { ok: false, reason: 'This battlefield is unavailable.' };
   const route = legacy ? legacyGeometry : (version === 2 ? historicalGeometryV2 : mapGeometry).get(map.id);
   if (route.segments.some(({ from, to }) => distanceToSegment(x, y, from, to) < clearance)) {
-    return { ok: false, reason: 'Leave the path clear for balloons.' };
+    return { ok: false, reason: 'Leave the invasion route clear.' };
   }
   const obstacles = legacy ? [{ type: 'pond', x: 442, y: 505, rx: 72, ry: 44 }] : map.obstacles;
   for (const obstacle of obstacles) {
     if (((x - obstacle.x) / (obstacle.rx + radius)) ** 2 + ((y - obstacle.y) / (obstacle.ry + radius)) ** 2 < 1) {
-      return { ok: false, reason: obstacle.type === 'pond' ? 'Towers need dry land.' : 'Find a spot clear of the rocks.' };
+      return { ok: false, reason: obstacle.type === 'pond' ? 'Divine shrines need dry ground.' : 'Find a spot clear of the rocks.' };
     }
   }
   if (towers.some((tower) => Math.hypot(tower.x - x, tower.y - y) < spacing)) {
-    return { ok: false, reason: 'Give your towers a little more room.' };
+    return { ok: false, reason: 'Leave a little more room between the gods.' };
   }
   return { ok: true };
 }
 
 export function canPlace(state, type, x, y) {
-  if (typeof type !== 'string' || !Object.hasOwn(TOWERS, type)) return { ok: false, reason: 'Choose a tower first.' };
-  if (state.status === 'lost' || state.status === 'won') return { ok: false, reason: 'Start a new garden to build again.' };
+  if (typeof type !== 'string' || !Object.hasOwn(TOWERS, type)) return { ok: false, reason: 'Choose a god first.' };
+  if (state.status === 'lost' || state.status === 'won') return { ok: false, reason: 'Begin a new defense to summon again.' };
   const position = positionCheck(state.towers, x, y, state.mapId);
   if (!position.ok) return position;
   if (state.cash < TOWERS[type].cost) return { ok: false, reason: 'You need a few more coins.' };
@@ -252,11 +259,11 @@ export function placeTower(state, type, x, y) {
 }
 
 export function upgradeTower(state, id) {
-  if (state.status === 'won' || state.status === 'lost') return { ok: false, reason: 'This garden has finished its adventure.' };
+  if (state.status === 'won' || state.status === 'lost') return { ok: false, reason: 'This defense has ended.' };
   const tower = state.towers.find((candidate) => candidate.id === id);
-  if (!tower) return { ok: false, reason: 'Select a tower to upgrade.' };
+  if (!tower) return { ok: false, reason: 'Select a god to empower.' };
   const upgrade = TOWERS[tower.type].upgrades[tower.level];
-  if (!upgrade) return { ok: false, reason: 'This tower is fully upgraded.' };
+  if (!upgrade) return { ok: false, reason: 'This god is fully empowered.' };
   if (state.cash < upgrade.cost) return { ok: false, reason: 'You need a few more coins.' };
   state.cash -= upgrade.cost;
   tower.invested += upgrade.cost;
@@ -265,9 +272,9 @@ export function upgradeTower(state, id) {
 }
 
 export function sellTower(state, id) {
-  if (state.status === 'won' || state.status === 'lost') return { ok: false, reason: 'This garden has finished its adventure.' };
+  if (state.status === 'won' || state.status === 'lost') return { ok: false, reason: 'This defense has ended.' };
   const index = state.towers.findIndex((tower) => tower.id === id);
-  if (index < 0) return { ok: false, reason: 'Select a tower to sell.' };
+  if (index < 0) return { ok: false, reason: 'Select a god to dismiss.' };
   const [tower] = state.towers.splice(index, 1);
   const refund = Math.floor(tower.invested * 7 / 10);
   state.cash += refund;
@@ -275,31 +282,35 @@ export function sellTower(state, id) {
 }
 
 /** A repeatable progression: no randomness is required to resume or test waves. */
-export function waveInfo(round) {
+export function waveInfo(round, mapId = DEFAULT_MAP_ID) {
   const numeric = Number(round);
   const number = Number.isFinite(numeric) ? Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(numeric))) : 1;
-  const maxLayer = number < 3 ? number : number < 6 ? 3 : number < 9 ? 4 : number < 13 ? 5 : number < 18 ? 6 : 7;
-  const total = Math.min(420, 28 + (number - 1) * 4 + Math.floor(number / 5) * 6 + (number >= 30 ? 30 : 0));
-  const interval = Math.max(0.12, 0.55 - (number - 1) * 0.012);
-  const bonus = Math.min(2500, 90 + number * 10);
-  const healthScale = Math.min(1e9, 1 + Math.max(0, number - 20) * 0.075 + Math.max(0, number - 50) ** 1.25 * 0.008);
-  const speedScale = Math.min(3.5, 1.18 * (1 + Math.min(number - 1, 45) * 0.018 + Math.sqrt(Math.max(0, number - 46)) * 0.018));
+  const selectedMap = getMap(mapId).id;
+  const difficulty = MAP_DIFFICULTY[selectedMap];
+  const maxLayer = number < 3 ? number : number < 4 ? 3 : number < 7 ? 4 : number < 11 ? 5 : number < 18 ? 6 : 7;
+  const total = Math.min(420, Math.ceil((32 + (number - 1) * 5 + Math.floor(number / 5) * 8 + (number >= 25 ? 20 : 0)) * difficulty.density));
+  const interval = Math.max(0.1, 0.48 - (number - 1) * 0.014) / difficulty.density;
+  const bonus = Math.min(2200, 80 + number * 8);
+  const healthScale = Math.min(1e9, (1 + Math.max(0, number - 9) * 0.085 + Math.max(0, number - 18) ** 1.18 * 0.06) * difficulty.health);
+  const speedScale = Math.min(4.5, 1.32 * (1 + Math.min(number - 1, 50) * 0.025 + Math.sqrt(Math.max(0, number - 51)) * 0.024) * difficulty.speed);
+  const layerHealth = Math.min(1e6, 1 + Math.max(0, number - 10) * 0.1 * difficulty.health);
   const threats = [];
-  if (number >= 6) threats.push({ kind: 'bronze', name: 'Bronze armor', hint: 'Bronze shells: use Hephaestus bombs or Hestia fire.' });
-  if (number >= 9) threats.push({ kind: 'frost', name: 'Frost balloons', hint: "Frost ignores Poseidon's damage and slowing tides." });
-  if (number >= 14) threats.push({ kind: 'ceramic', name: 'Ceramic shells', hint: 'Tough ceramic shells need repeated hits.' });
-  if (number >= 24) threats.push({ kind: 'blimp', name: 'Titan blimps', hint: 'Titan hulls burst into two ceramic balloons.' });
-  const descriptions = ['Red balloons ahead. Apollo is a great first defender.', 'Blue balloons hide a red layer inside.', 'Green balloons bring a little extra speed.', 'Yellow balloons are speedy. Cover the bends.', 'Pink balloons are the fastest of the bunch.', 'Dark balloons pack six layers. Bring some power.', 'Striped balloons carry seven colorful layers.'];
-  const introduction = { 6: threats[0]?.hint, 9: threats[1]?.hint, 14: threats[2]?.hint, 24: threats[3]?.hint }[number];
-  return { round: number, total, interval, bonus, maxLayer, threats, healthScale, speedScale, description: introduction || (number > 30 ? 'The siege continues. Stronger shells and faster enemies approach.' : descriptions[maxLayer - 1]) };
+  if (number >= 6) threats.push({ kind: 'bronze', name: 'Bronze Sentinels', hint: 'Bronze plates yield only to forge bombs and sacred fire.' });
+  if (number >= 9) threats.push({ kind: 'frost', name: 'Northwind Wraiths', hint: "Wraiths ignore Poseidon's damage and slowing tides." });
+  if (number >= 14) threats.push({ kind: 'ceramic', name: 'Amphora Knights', hint: 'Animated pottery protects several cursed layers.' });
+  if (number >= 24) threats.push({ kind: 'blimp', name: 'Trojan Constructs', hint: 'Break every plate to release two Amphora Knights.' });
+  if (number >= 12) threats.push({ kind: 'fortified', name: number >= 18 ? 'Mixed armor' : 'Layered armor', hint: number >= 18 ? 'Clay can hide bronze: keep fire or forge bombs ready.' : 'Sentinels now wear two armor stages.' });
+  const descriptions = ['Shades approach. Apollo is a dependable first defender.', 'Blue Shades conceal a second curse beneath the first.', 'Green Shades carry three curses and move faster.', 'Swift yellow Shades test every bend of your defense.', 'Pink Shades rush the sanctuary at great speed.', 'Dark Shades carry six curses. Bring stronger powers.', 'Seven curses bind the strongest Shades.'];
+  const introduction = { 6: 'Bronze Sentinels approach. Bring Hephaestus or Hestia.', 9: 'Northwind Wraiths ignore Poseidon. Mix your defenders.', 12: 'Fortified Sentinels carry two separate armor stages.', 14: 'Amphora Knights protect their curses with thick pottery.', 18: 'Layered pottery now conceals resistant bronze armor.', 24: 'Trojan Constructs release two Knights after every plate breaks.' }[number];
+  return { round: number, mapId: selectedMap, total, interval, bonus, maxLayer, threats, healthScale, speedScale, layerHealth, difficulty, description: introduction || (number > 30 ? 'The siege intensifies. Deeper curses and layered armor approach.' : descriptions[maxLayer - 1]) };
 }
 
 export function startWave(state) {
-  if (state.status !== 'ready') return { ok: false, reason: state.status === 'running' ? 'This wave is already underway.' : 'Start a new garden to play again.' };
+  if (state.status !== 'ready') return { ok: false, reason: state.status === 'running' ? 'This wave is already underway.' : 'Begin a new defense to play again.' };
   if (!Number.isSafeInteger(state.round) || state.round >= Number.MAX_SAFE_INTEGER) return { ok: false, reason: 'This journey has reached the largest supported round number.' };
   state.checkpoint = checkpointData(state);
   state.round += 1;
-  const info = waveInfo(state.round);
+  const info = waveInfo(state.round, state.mapId);
   state.wave = { ...info, spawned: 0, remaining: info.total, elapsed: 0, nextSpawn: 0.25, pendingChildren: [] };
   state.status = 'running';
   return { ok: true };
@@ -319,11 +330,35 @@ function pointAt(distance, route) {
 
 function createEnemy(state, kind, layer, distance = 0) {
   const scale = state.wave.healthScale || 1;
-  const shellHp = Math.ceil(({ bronze: 5, ceramic: 14, blimp: 100 }[kind] || 0) * scale);
+  const plate = (material, health, reward = material === 'bronze' ? 3 : 6) => {
+    const hp = Math.ceil(health * scale);
+    return { kind: material, hp, maxHp: hp, reward };
+  };
+  const armor = [];
+  if (kind === 'bronze') {
+    if (state.round >= 18) armor.push(plate('ceramic', 5));
+    armor.push(plate('bronze', 6));
+    if (state.round >= 12 && state.round < 18) armor.push(plate('bronze', 4));
+    if (state.round >= 30) armor.push(plate('bronze', 5));
+  } else if (kind === 'ceramic') {
+    armor.push(plate('ceramic', 18));
+    if (state.round >= 18) armor.push(plate('bronze', 7));
+    if (state.round >= 30) armor.push(plate('ceramic', 10));
+  } else if (kind === 'blimp') {
+    armor.push(plate('ceramic', 130, 20));
+    if (state.round >= 24) armor.push(plate('bronze', 12));
+    if (state.round >= 36) armor.push(plate('ceramic', 30));
+  }
+  const outer = armor[0];
+  const shellHp = outer?.hp || 0;
+  const layerHp = state.wave.layerHealth || 1;
   const position = pointAt(distance, mapGeometry.get(state.mapId));
   return {
     id: allocateId(state), ...position, distance, layer, maxLayer: layer, kind,
-    shellHp, maxShellHp: shellHp, layerHp: 1, slowTime: 0, slowFactor: 1,
+    shellHp, maxShellHp: shellHp, armorKind: outer?.kind || null,
+    armorReward: outer?.reward || 0, armorLayers: armor.slice(1),
+    armorRank: armor.length, armorStage: 0, fortified: armor.length > 1,
+    layerHp, maxLayerHp: layerHp, slowTime: 0, slowFactor: 1,
     burnTime: 0, burnDps: 0, burnSourceId: null,
   };
 }
@@ -337,14 +372,14 @@ function spawnPendingChildren(state) {
 }
 
 function spawnBloon(state) {
-  const maxLayer = state.wave.maxLayer || waveInfo(state.round).maxLayer;
+  const maxLayer = state.wave.maxLayer || waveInfo(state.round, state.mapId).maxLayer;
   const index = state.wave.spawned;
   const layer = state.round === 1 ? 1 : Math.max(1, maxLayer - (index % 5 === 0 ? 2 : index % 3 === 0 ? 1 : 0));
   let kind = 'normal';
-  if (state.round >= 24 && (index + 1) % Math.max(10, 36 - Math.floor((state.round - 24) / 4)) === 0) kind = 'blimp';
-  else if (state.round >= 14 && index % 7 === 3) kind = 'ceramic';
-  else if (state.round >= 9 && index % 9 === 4) kind = 'frost';
-  else if (state.round >= 6 && index % 8 === 2) kind = 'bronze';
+  if (state.round >= 24 && (index + 1) % Math.max(8, 28 - Math.floor((state.round - 24) / 3)) === 0) kind = 'blimp';
+  else if (state.round >= 14 && index % (state.round >= 22 ? 4 : 6) === (state.round >= 22 ? 1 : 3)) kind = 'ceramic';
+  else if (state.round >= 9 && index % (state.round >= 18 ? 6 : 8) === 4) kind = 'frost';
+  else if (state.round >= 6 && index % (state.round >= 12 ? 5 : 7) === 2) kind = 'bronze';
   state.bloons.push(createEnemy(state, kind, kind === 'blimp' ? 7 : layer));
   state.wave.spawned += 1;
 }
@@ -381,29 +416,42 @@ function splitBlimp(state, bloon) {
 function hit(state, tower, bloon, damage, damageType = tower?.type) {
   if (bloon.layer <= 0 || damage <= 0) return;
   if (bloon.kind === 'frost' && damageType === 'ice') return;
-  if (bloon.shellHp > 0) {
-    if (bloon.kind === 'bronze' && damageType !== 'bomb' && damageType !== 'fire') return;
+  while (bloon.shellHp > 0 && damage > 1e-8) {
+    const material = bloon.armorKind || (bloon.kind === 'bronze' ? 'bronze' : 'ceramic');
+    if (material === 'bronze' && damageType !== 'bomb' && damageType !== 'fire') return;
     const absorbed = Math.min(bloon.shellHp, damage);
     bloon.shellHp = Math.max(0, bloon.shellHp - absorbed);
     damage -= absorbed;
     if (bloon.shellHp > 1e-8) return;
     bloon.shellHp = 0;
-    award(state, tower, { bronze: 3, ceramic: 6, blimp: 20 }[bloon.kind] || 1);
-    effect(state, 'pop', bloon.x, bloon.y, 18, '#e3c28e', 0.32);
-    if (bloon.kind === 'blimp') {
-      splitBlimp(state, bloon);
-      return;
+    award(state, tower, bloon.armorReward ?? (bloon.kind === 'blimp' ? 20 : material === 'bronze' ? 3 : 6));
+    effect(state, 'pop', bloon.x, bloon.y, 18, material === 'bronze' ? '#d8a25c' : '#d6b698', 0.32);
+    bloon.armorStage = (bloon.armorStage || 0) + 1;
+    const next = bloon.armorLayers?.shift();
+    if (next) {
+      bloon.armorKind = next.kind;
+      bloon.shellHp = next.hp;
+      bloon.maxShellHp = next.maxHp ?? next.hp;
+      bloon.armorReward = next.reward ?? (next.kind === 'bronze' ? 3 : 6);
+    } else {
+      bloon.armorKind = null;
+      bloon.maxShellHp = 0;
+      bloon.armorReward = 0;
+      if (bloon.kind === 'blimp') {
+        splitBlimp(state, bloon);
+        return;
+      }
     }
   }
   const previousLayer = bloon.layer;
   while (damage > 1e-8 && bloon.layer > 0) {
-    const hp = bloon.layerHp ?? 1;
+    const hp = bloon.layerHp ?? bloon.maxLayerHp ?? 1;
     const absorbed = Math.min(hp, damage);
     bloon.layerHp = hp - absorbed;
     damage -= absorbed;
     if (bloon.layerHp <= 1e-8) {
       bloon.layer -= 1;
-      bloon.layerHp = 1;
+      bloon.layerHp = bloon.maxLayerHp ?? 1;
       award(state, tower, 1);
     }
   }

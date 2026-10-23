@@ -7,7 +7,7 @@ import {
 import { attackFixture, fixtureBloon, distantBloon } from './helpers.js';
 
 test('waves continue after 30 with finite and increasing long-term difficulty', () => {
-  const waves = [31, 100, 1000].map(waveInfo);
+  const waves = [31, 100, 1000].map((round) => waveInfo(round));
   for (const [index, info] of waves.entries()) {
     assert.equal(info.round, [31, 100, 1000][index]);
     for (const field of ['total', 'interval', 'bonus', 'healthScale', 'speedScale']) {

@@ -3,6 +3,7 @@ import { drawGame, drawTowerIcon, drawMapPreview } from './renderer.js';
 
 const $ = (selector) => document.querySelector(selector);
 const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+// Keep the original storage namespace so the new title preserves every saved defense.
 const LEGACY_SAVE_KEY = 'pop-patrol:checkpoint:v1';
 const ACTIVE_MAP_KEY = 'pop-patrol:active-map';
 const saveKey = (mapId) => `pop-patrol:checkpoint:v3:${mapId}`;
@@ -76,7 +77,7 @@ function storedPatrol(mapId) {
 function migrationNotice() {
   if (!game.migrated) return false;
   const count = game.refundedTowers || 0;
-  announce(count ? `New routes! ${count} displaced ${count === 1 ? 'god was' : 'gods were'} refunded in full: ${number.format(game.refundedCoins)} coins. Redeploy on open ground.` : 'New routes, new gods, endless waves. Your patrol is ready to continue.', 6500);
+  announce(count ? `New routes! ${count} displaced ${count === 1 ? 'god was' : 'gods were'} refunded in full: ${number.format(game.refundedCoins)} coins. Redeploy on open ground.` : 'New routes, new gods, endless waves. Your defense is ready to continue.', 6500);
   delete game.migrated;
   delete game.refundedTowers;
   delete game.refundedCoins;
@@ -94,7 +95,7 @@ function readPatrol(mapId) {
 }
 
 function updateSaveStatus() {
-  $('#save-status').textContent = storageAvailable ? 'Each map saves your patrol' : 'Saving unavailable in this browser';
+  $('#save-status').textContent = storageAvailable ? 'Each map saves your defense' : 'Saving unavailable in this browser';
 }
 
 function unlockAudio() {
@@ -178,7 +179,7 @@ function updateMapHeading() {
   const map = getMap(game.mapId);
   $('#map-name').textContent = map.name;
   $('#map-button').setAttribute('aria-label', `Change map. Current map: ${map.name}`);
-  $('h1').innerHTML = `Keep the ${placeNames[map.id]} <span>pop-free.</span>`;
+  $('h1').innerHTML = `Defend the <span>${placeNames[map.id]}.</span>`;
   $('.game-card').setAttribute('aria-label', `${map.name} defense game`);
   board.setAttribute('aria-label', `${map.name} battlefield. Choose a god with keys 1 to 7, then click open ground to place. Use arrow keys and Enter for keyboard placement.`);
 }
@@ -191,7 +192,7 @@ function showMaps() {
     button.setAttribute('aria-pressed', String(current));
     const label = button.querySelector('.map-progress');
     const state = current ? game : readPatrol(mapId);
-    label.textContent = current ? 'On patrol here' : state?.status === 'lost' ? 'Give it another go' : state ? `Continue at wave ${number.format(state.round + 1)}` : 'Start a new patrol';
+    label.textContent = current ? 'Defending here' : state?.status === 'lost' ? 'Give it another go' : state ? `Continue at wave ${number.format(state.round + 1)}` : 'Start a new defense';
   }
   openDialog($('#map-dialog'));
 }
@@ -206,7 +207,7 @@ function switchMap(mapId) {
 }
 
 function createMapChooser() {
-  $('#map-list').innerHTML = Object.values(MAPS).map((map) => `<button class="map-card" data-map="${map.id}" aria-pressed="false"><span class="map-preview"><canvas width="450" height="300" aria-hidden="true"></canvas><span class="map-difficulty">${map.difficulty}</span></span><span class="map-card-copy"><strong>${map.name}</strong><span class="map-description">${map.description}</span><span class="map-card-footer"><span class="map-progress">Start a new patrol</span>${icon('arrow')}</span></span></button>`).join('');
+  $('#map-list').innerHTML = Object.values(MAPS).map((map) => `<button class="map-card" data-map="${map.id}" aria-pressed="false"><span class="map-preview"><canvas width="450" height="300" aria-hidden="true"></canvas><span class="map-difficulty">${map.difficulty}</span></span><span class="map-card-copy"><strong>${map.name}</strong><span class="map-description">${map.description}</span><span class="map-card-footer"><span class="map-progress">Start a new defense</span>${icon('arrow')}</span></span></button>`).join('');
   document.querySelectorAll('.map-card').forEach((button) => {
     drawMapPreview(button.querySelector('canvas'), button.dataset.map);
     button.addEventListener('click', () => switchMap(button.dataset.map));
@@ -238,7 +239,7 @@ function interact(x, y, keepPlacing = false) {
     selectedId = result.tower.id;
     if (!keepPlacing || game.cash < TOWERS[placing].cost) placing = null;
     tone('place'); save(); autoDelay = 3;
-    announce(`${TOWERS[result.tower.type].name} is on patrol.`, 1500);
+    announce(`${TOWERS[result.tower.type].name} stands with Olympus.`, 1500);
   } else {
     const hit = game.towers.map((tower) => {
       const position = getTowerPosition(tower, game.time);
@@ -254,7 +255,7 @@ function sendWave() {
   unlockAudio();
   if (game.status === 'lost') { openDialog($('#restart-dialog')); return; }
   if (game.status === 'running') { togglePause(); return; }
-  if (!game.towers.length) { announce('Place a tower on the grass first.'); return; }
+  if (!game.towers.length) { announce('Place a god on open ground first.'); return; }
   const result = startWave(game);
   if (result.ok) {
     paused = false; autoDelay = 3;
@@ -276,7 +277,7 @@ function updateSpeed() {
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; updateSpeed(); }
 
 function showResult() {
-  $('#result-eyebrow').textContent = 'THE BALLOONS GOT THROUGH';
+  $('#result-eyebrow').textContent = 'THE CURSE BROKE THROUGH';
   $('#result-title').textContent = 'Even legends try again.';
   $('#result-description').textContent = `You reached wave ${number.format(game.round)} in ${getMap(game.mapId).name}. Cover the loops, upgrade your gods, and bring fire or forge bombs for bronze armor.`;
   $('#result-round').textContent = number.format(Math.max(0, game.round - 1));
@@ -305,7 +306,7 @@ function updateInspector() {
       const base = TOWERS[tower.type];
       const stats = getTowerStats(tower);
       const upgrade = base.upgrades[tower.level];
-      $('#inspector').innerHTML = `<div class="selected-heading"><h3>${base.name} on patrol</h3><span class="level-badge">${'★'.repeat(tower.level)}${'☆'.repeat(3 - tower.level)}</span></div><p>${base.description}</p><div class="selected-stats"><span><strong>${stats.range}</strong>range</span><span><strong>${stats.damage}</strong>damage</span><span><strong id="tower-pops">${number.format(tower.pops)}</strong>pops</span></div>${upgrade ? `<button id="upgrade-button" class="upgrade-button">${icon('up')}<span><strong>${upgrade.name}</strong><small>Upgrade level ${tower.level + 1}</small></span><b>${number.format(upgrade.cost)} coins</b></button><p class="upgrade-description" style="font-size:9px;margin-top:6px">${upgrade.description}</p>` : '<div class="max-level">✦ Fully upgraded. Fully committed.</div>'}<button id="sell-button" class="sell-button">Sell tower for ${number.format(Math.floor(tower.invested * 7 / 10))} coins</button>`;
+      $('#inspector').innerHTML = `<div class="selected-heading"><h3>${base.name} on guard</h3><span class="level-badge">${'★'.repeat(tower.level)}${'☆'.repeat(3 - tower.level)}</span></div><p>${base.description}</p><div class="selected-stats"><span><strong>${stats.range}</strong>range</span><span><strong>${stats.damage}</strong>damage</span><span><strong id="tower-pops">${number.format(tower.pops)}</strong>renown</span></div>${upgrade ? `<button id="upgrade-button" class="upgrade-button">${icon('up')}<span><strong>${upgrade.name}</strong><small>Upgrade level ${tower.level + 1}</small></span><b>${number.format(upgrade.cost)} coins</b></button><p class="upgrade-description" style="font-size:9px;margin-top:6px">${upgrade.description}</p>` : '<div class="max-level">✦ Fully upgraded. Fully committed.</div>'}<button id="sell-button" class="sell-button">Recall god for ${number.format(Math.floor(tower.invested * 7 / 10))} coins</button>`;
       $('#upgrade-button')?.addEventListener('click', () => {
         const result = upgradeTower(game, selectedId);
         if (result.ok) { unlockAudio(); tone('upgrade'); save(); autoDelay = 3; updateUi(); $('#upgrade-button')?.focus({ preventScroll: true }); }
@@ -319,8 +320,8 @@ function updateInspector() {
     } else if (placing) {
       $('#inspector').innerHTML = `<div class="inspector-idle">${icon('target')}<div><h3>A spot for ${TOWERS[placing].name}</h3><p>${TOWERS[placing].description}</p></div></div><div class="field-note">${icon('leaf')}<span>${placing === 'plane' ? 'Place a shrine on open ground. Hermes flies above it.' : 'Find open ground. Keep paths, water, and rocks clear.'}</span></div>`;
     } else {
-      $('#inspector').innerHTML = `<div class="inspector-idle">${icon('target')}<div><h3>A little planning goes a long way.</h3><p>Place towers near bends to cover more ground. Select a tower to give it an upgrade.</p></div></div><div class="field-note">${icon('leaf')}<span id="next-wave-note"></span></div>`;
-      $('#next-wave-note').textContent = waveInfo(game.round + (game.status === 'ready' ? 1 : 0)).description;
+      $('#inspector').innerHTML = `<div class="inspector-idle">${icon('target')}<div><h3>A little planning goes a long way.</h3><p>Cover several bends and mix divine powers. Upgrade early: the curse grows stronger with every wave.</p></div></div><div class="field-note">${icon('leaf')}<span id="next-wave-note"></span></div>`;
+      $('#next-wave-note').textContent = waveInfo(game.round + (game.status === 'ready' ? 1 : 0), game.mapId).description;
     }
   }
   if (tower) {
@@ -337,10 +338,10 @@ function updateForecast() {
   const key = `${round}:${game.status}`;
   if (key === forecastKey) return;
   forecastKey = key;
-  const wave = waveInfo(round);
+  const wave = waveInfo(round, game.mapId);
   const threats = wave.threats || [];
   $('#forecast-label').textContent = game.status === 'running' ? 'ON THE PATH' : 'NEXT WAVE';
-  $('#forecast-types').innerHTML = threats.length ? threats.map(({ kind, name, hint }) => `<span class="threat-chip threat-${kind}" title="${hint}"><span class="threat-mark" aria-hidden="true"></span>${name}</span>`).join('') : '<span class="forecast-normal">Colorful layers. Stay sharp.</span>';
+  $('#forecast-types').innerHTML = threats.length ? threats.map(({ kind, name, hint }) => `<span class="threat-chip threat-${kind}" title="${hint}"><span class="threat-mark" aria-hidden="true"></span>${name}</span>`).join('') : '<span class="forecast-normal">Restless Shades approach.</span>';
   $('#forecast-hint').textContent = threats.length ? threats.map(({ hint }) => hint).join(' · ') : 'Waves continue endlessly, growing tougher as you go.';
   $('#wave-intel').hidden = game.status === 'lost';
 }
@@ -350,6 +351,7 @@ function updateUi() {
   $('#cash').textContent = number.format(game.cash);
   $('#round').textContent = String(game.round + (game.status === 'ready' ? 1 : 0)).padStart(2, '0');
   $('#pops').textContent = number.format(game.pops);
+  $('.pops-stat').setAttribute('aria-label', `Renown: ${number.format(game.pops)}`);
   const ended = game.status === 'lost';
   for (const button of document.querySelectorAll('.tower-card')) {
     button.disabled = game.cash < TOWERS[button.dataset.type].cost || ended;
@@ -365,16 +367,16 @@ function updateUi() {
   button.title = 'Start wave or pause (Space)';
   if (game.status === 'running') {
     button.innerHTML = `<span>${paused ? 'Resume' : 'Pause'}</span>${icon(paused ? 'play' : 'pause')}`;
-    $('#wave-title').textContent = paused ? 'Patrol paused' : `Wave ${game.round} is on its way`;
-    $('#wave-subtitle').textContent = paused ? 'Take your time. We’ll be here.' : `${game.wave.remaining} balloon${game.wave.remaining === 1 ? '' : 's'} left to handle.`;
+    $('#wave-title').textContent = paused ? 'Battle paused' : `Wave ${game.round} is on its way`;
+    $('#wave-subtitle').textContent = paused ? 'Take your time. We’ll be here.' : `${number.format(game.wave.remaining)} ${game.wave.remaining === 1 ? 'enemy' : 'enemies'} still advancing.`;
   } else if (ended) {
-    button.innerHTML = `<span>New patrol</span>${icon('reset')}`;
-    $('#wave-title').textContent = 'This patch needs another hero.';
+    button.innerHTML = `<span>New defense</span>${icon('reset')}`;
+    $('#wave-title').textContent = 'Olympus needs another hero.';
     $('#wave-subtitle').textContent = `You made it to wave ${number.format(game.round)}.`;
   } else {
     button.innerHTML = `<span>Send wave ${game.round + 1}</span>${icon('play')}`;
     $('#wave-title').textContent = game.round ? `Wave ${game.round} cleared. Nice work!` : 'Ready when you are';
-    $('#wave-subtitle').textContent = $('#auto-wave').checked && game.round > 0 && game.towers.length ? `Next wave in ${Math.max(1, Math.ceil(autoDelay))}…` : game.towers.length ? `${waveInfo(game.round + 1).total} balloons ahead. Your patrol is ready.` : 'Place your first tower to get started.';
+    $('#wave-subtitle').textContent = $('#auto-wave').checked && game.round > 0 && game.towers.length ? `Next wave in ${Math.max(1, Math.ceil(autoDelay))}…` : game.towers.length ? `${number.format(waveInfo(game.round + 1, game.mapId).total)} enemies ahead. Hold the line.` : 'Call on your first god to get started.';
   }
   const progress = game.wave.total ? (game.wave.total - game.wave.remaining) / game.wave.total : 0;
   $('#wave-progress-fill').style.width = `${Math.max(0, Math.min(100, progress * 100))}%`;
@@ -458,7 +460,7 @@ function frame(now) {
     if (game.lives < oldLives) tone('leak');
     if (oldStatus === 'running' && game.status !== 'running') {
       autoDelay = 3; uiDirty = true; save();
-      if (game.status === 'ready') { tone('finish'); announce(`${game.round % 10 === 0 ? 'A legendary milestone! ' : ''}Wave ${game.round} cleared. +${number.format(waveInfo(game.round).bonus)} coins.`, 2700); }
+      if (game.status === 'ready') { tone('finish'); announce(`${game.round % 10 === 0 ? 'A legendary milestone! ' : ''}Wave ${game.round} cleared. +${number.format(waveInfo(game.round, game.mapId).bonus)} coins.`, 2700); }
       else { placing = null; showResult(); }
     }
     if (game.status === 'ready' && game.round > 0 && game.towers.length && $('#auto-wave').checked) {
@@ -478,6 +480,6 @@ if (resumed) {
   const migrated = game.migrated;
   if (migrated) { save(); migrationNotice(); }
   if (game.status === 'lost') showResult();
-  else if (!migrated) announce(`Welcome back. Your patrol is ready for wave ${game.round + 1}.`, 3500);
+  else if (!migrated) announce(`Welcome back. Your defense is ready for wave ${game.round + 1}.`, 3500);
 }
 requestAnimationFrame(frame);

@@ -6,10 +6,10 @@ const COLORS = {
   red: '#f66360', blue: '#50b5e9', green: '#6ac679', yellow: '#f6cf56',
   pink: '#ef82ba', navy: '#434f6b', purple: '#a080df',
 };
-const BLOON_COLORS = ['', COLORS.red, COLORS.blue, COLORS.green, COLORS.yellow, COLORS.pink, COLORS.navy, COLORS.purple];
+const SPIRIT_COLORS = ['', COLORS.red, COLORS.blue, COLORS.green, COLORS.yellow, COLORS.pink, COLORS.navy, COLORS.purple];
 const backgrounds = new Map();
 const TOWER_SCALE = .72;
-const BLOON_SCALE = .72;
+const ENEMY_SCALE = .72;
 
 function tint(hex, amount) {
   const color = hex.replace('#', '');
@@ -479,102 +479,200 @@ function snowflake(ctx, x, y, radius, color = '#efffff') {
   }
 }
 
-function shellArmor(ctx, bloon) {
-  const damage = 1 - Math.max(0, bloon.shellHp / (bloon.maxShellHp || bloon.shellHp));
-  if (bloon.kind === 'bronze') {
-    const metal = ctx.createLinearGradient(-12, -12, 11, 10);
-    metal.addColorStop(0, '#e4bf7d'); metal.addColorStop(.4, '#bb8e56'); metal.addColorStop(.65, '#d3ab6c'); metal.addColorStop(1, '#8c6747');
-    ellipse(ctx, 0, -1, 12.5, 15.5, metal, '#866447', 1.5);
-    ctx.save(); ctx.beginPath(); ctx.ellipse(0, -1, 12.5, 15.5, 0, 0, Math.PI * 2); ctx.clip();
-    line(ctx, [[0, -17], [0, 15]], '#8c6a49', 1.2); line(ctx, [[-13, -4], [13, -4]], '#8c6a49', 1.3); line(ctx, [[-12, 7], [12, 7]], '#8c6a49', 1.2);
-    line(ctx, [[-11, -5], [11, -5]], '#efd297', .8); ctx.restore();
-    for (const [x, y] of [[-5, -10], [5, -10], [-7, 1], [7, 1], [-4, 10], [4, 10]]) circle(ctx, x, y, 1, '#f0d59d', '#947147', .5);
-    if (damage > .35) line(ctx, [[4, -13], [7, -9], [4, -6]], '#725b44', 1.2);
-    if (damage > .7) line(ctx, [[-9, 0], [-5, 3], [-6, 6], [-2, 9]], '#725b44', 1.3);
-  } else {
-    ellipse(ctx, 0, -1, 13, 16.5, '#c99373', '#956d56', 1.8);
-    ellipse(ctx, -2, -5, 8, 9, '#e4b88b');
-    ctx.save(); ctx.beginPath(); ctx.ellipse(0, -1, 12.5, 16, 0, 0, Math.PI * 2); ctx.clip();
-    line(ctx, [[-14, -10], [14, -10]], '#f2d2a1', 3); line(ctx, [[-14, 9], [14, 9]], '#f2d2a1', 3);
-    for (const x of [-8, -2, 4, 10]) line(ctx, [[x, -11], [x, -9]], '#b78162', 1);
-    ctx.restore();
-    line(ctx, [[3, -16], [0, -11], [3, -7], [0, -2]], '#987056', 1.3);
-    if (damage > .3) line(ctx, [[0, -2], [-5, 2], [-3, 6], [-7, 12]], '#8d624e', 1.7);
-    if (damage > .65) { line(ctx, [[0, -2], [6, 2], [3, 6], [5, 14]], '#855e4a', 1.8); line(ctx, [[6, 2], [11, 0]], '#855e4a', 1.3); }
+function activeArmor(enemy) {
+  if (!(enemy.shellHp > 0)) return null;
+  if (enemy.armorKind) return enemy.armorKind;
+  return enemy.kind === 'bronze' ? 'bronze' : 'ceramic';
+}
+
+function armorStages(enemy) {
+  const material = activeArmor(enemy);
+  return material ? [material, ...(enemy.armorLayers || []).map(layer => layer.kind)] : [];
+}
+
+function armorMarks(ctx, enemy, y = 23, large = false) {
+  const stages = armorStages(enemy);
+  if (stages.length < 2) return;
+  const count = Math.min(7, stages.length); const gap = large ? 6.5 : 5;
+  for (let i = 0; i < count; i += 1) {
+    const x = (i - (count - 1) / 2) * gap;
+    const color = stages[i] === 'bronze' ? '#dfb15e' : '#cb8e75';
+    polygon(ctx, [[x - 2, y - 2], [x + 2, y - 2], [x + 2, y + 1], [x, y + 3], [x - 2, y + 1]], color, i ? '#76635399' : '#fff4d4', i ? .6 : 1);
   }
 }
 
-function pathHeading(path, distance = 0) {
-  let remaining = distance;
+function curseAura(ctx, enemy, time, radius = 18) {
+  if (!enemy.fortified && !(enemy.armorRank > 1)) return;
+  const pulse = .8 + Math.sin(time * 2 + enemy.id) * .15;
+  ctx.save(); ctx.globalAlpha *= pulse;
+  ellipse(ctx, 0, 0, radius + 2, radius + 5, '#a88bd91a');
+  ellipse(ctx, 0, 1, radius, radius + 2, null, '#b39adb64', .9);
+  for (const side of [-1, 1]) {
+    const x = side * (radius + 1); const y = -8 + side * Math.sin(time * 2) * 2;
+    polygon(ctx, [[x, y - 2.5], [x + 1.7, y], [x, y + 2.5], [x - 1.7, y]], '#d8b8f0aa');
+  }
+  ctx.restore();
+}
+
+function spiritEyes(ctx, x = 0, y = -4, size = 1, glowing = false) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size, size);
+  if (glowing) { ellipse(ctx, -4, 0, 4, 3, '#d9b3ef44'); ellipse(ctx, 4, 0, 4, 3, '#d9b3ef44'); }
+  ellipse(ctx, -4, 0, 2.6, 3.1, glowing ? '#e1c4f3' : '#fff2d5', null, 1, -.14);
+  ellipse(ctx, 4, 0, 2.6, 3.1, glowing ? '#e1c4f3' : '#fff2d5', null, 1, .14);
+  ellipse(ctx, -3.5, .5, 1.1, 1.6, '#4d475c'); ellipse(ctx, 3.5, .5, 1.1, 1.6, '#4d475c');
+  ctx.restore();
+}
+
+function shade(ctx, enemy, time, icy = false) {
+  const color = icy ? '#a9dfe8' : SPIRIT_COLORS[Math.min(7, enemy.layer)] || COLORS.red;
+  const drift = Math.sin(time * 3 + enemy.id) * 1.4;
+  const gradient = ctx.createLinearGradient(-9, -16, 9, 17);
+  gradient.addColorStop(0, tint(color, .2)); gradient.addColorStop(.6, color); gradient.addColorStop(1, tint(color, -.18));
+  // A little hood of mist tapers into a curling vapor tail, with no balloon outline.
+  ctx.beginPath(); ctx.moveTo(4, -17); ctx.bezierCurveTo(1, -20, -9, -18, -12, -10);
+  ctx.bezierCurveTo(-16, -1, -8, 3, -11, 9); ctx.bezierCurveTo(-9, 7, -6, 9, -5, 13);
+  ctx.bezierCurveTo(-3, 18, 6 + drift, 18, 10 + drift, 11);
+  ctx.bezierCurveTo(2, 14, 6, 7, 10, 3); ctx.bezierCurveTo(15, -1, 12, -11, 8, -13);
+  ctx.bezierCurveTo(8, -17, 11, -19, 10, -21); ctx.bezierCurveTo(8, -18, 6, -17, 4, -17);
+  ctx.closePath(); ctx.fillStyle = gradient; ctx.fill(); ctx.strokeStyle = icy ? '#79a8bc' : tint(color, -.25); ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-8, 8); ctx.bezierCurveTo(-15, 13, -5, 21, 3 + drift, 19); ctx.strokeStyle = `${tint(color, .23)}88`; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.stroke();
+  spiritEyes(ctx, 0, -5, 1, enemy.layer >= 6);
+  line(ctx, [[-8, -10], [-3, -8.5]], tint(color, -.3), .9); line(ctx, [[8, -10], [3, -8.5]], tint(color, -.3), .9);
+  ellipse(ctx, 0, 2, 1.5, 1.8, tint(color, -.32));
+  polygon(ctx, [[0, -15], [2, -12], [0, -10], [-2, -12]], '#fff2c6b3');
+  if (enemy.layer >= 7) {
+    line(ctx, [[-9, 3], [-6, 7], [-2, 8]], '#ebd5f9b3', 1.2);
+    circle(ctx, 11, -15, 1.2, '#e6cff3aa'); circle(ctx, -13, 6, .9, '#e6cff3aa');
+  }
+  if (icy) {
+    polygon(ctx, [[-10, -14], [-11, -23], [-5, -19], [-1, -27], [3, -19], [10, -24], [9, -14]], '#ceeef1', '#79a9bc', 1);
+    line(ctx, [[-1, -24], [-1, -17]], '#ffffffbd', 1.3);
+    snowflake(ctx, 0, 5, 4.3, '#f4ffff');
+    ctx.beginPath(); ctx.moveTo(-15, 3); ctx.bezierCurveTo(-23, 11, -10, 15, -3, 12); ctx.strokeStyle = '#d4f4ecb0'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(13, 0); ctx.bezierCurveTo(20, 7, 13, 12, 10, 12); ctx.strokeStyle = '#d4f4ec90'; ctx.lineWidth = 1.3; ctx.stroke();
+  }
+}
+
+function bronzeSentinel(ctx, enemy) {
+  const damage = 1 - Math.max(0, enemy.shellHp / (enemy.maxShellHp || enemy.shellHp));
+  const metal = ctx.createLinearGradient(-13, -18, 13, 17);
+  metal.addColorStop(0, '#e7c381'); metal.addColorStop(.45, '#c2995e'); metal.addColorStop(1, '#967149');
+  roundRect(ctx, -9, 11, 7, 7, 2, '#b08a56', '#816547', 1); roundRect(ctx, 2, 11, 7, 7, 2, '#b08a56', '#816547', 1);
+  polygon(ctx, [[-10, -1], [10, -1], [9, 12], [0, 16], [-9, 12]], metal, '#876b4a', 1.2);
+  roundRect(ctx, -14, -1, 7, 7, 2, '#d4ae70', '#99784e', .9); roundRect(ctx, 7, -1, 7, 7, 2, '#d4ae70', '#99784e', .9);
+  line(ctx, [[-8, 8], [8, 8]], '#866948', 1.2); line(ctx, [[0, 0], [0, 7]], '#ead399', 1.1);
+  polygon(ctx, [[-10, -6], [-11, -15], [-7, -19], [7, -19], [11, -15], [10, -6], [5, -2], [0, -4], [-5, -2]], metal, '#826848', 1.2);
+  roundRect(ctx, -8, -12, 16, 6, 2, '#59515b');
+  spiritEyes(ctx, 0, -9, .7, true);
+  roundRect(ctx, -1.5, -18, 3, 14, 1, '#e3be7a', '#a28153', .5);
+  polygon(ctx, [[-5, -19], [-4, -23], [4, -23], [6, -19]], '#bb935c', '#896e4a', .8);
+  ellipse(ctx, -12, 7, 5, 7, '#cba667', '#8e724c', 1); polygon(ctx, [[-12, 2], [-9, 6], [-12, 11], [-15, 6]], '#e4c68b', '#a18050', .6);
+  for (const [x, y] of [[-7, 2], [7, 2], [-6, 11], [6, 11]]) circle(ctx, x, y, .9, '#f1d99d');
+  polygon(ctx, [[0, 0], [2, 3], [0, 6], [-2, 3]], '#c4a0dc');
+  if (damage > .35) line(ctx, [[7, -17], [4, -14], [7, -11]], '#795d43', 1.2);
+  if (damage > .7) line(ctx, [[6, 4], [2, 7], [4, 11], [1, 13]], '#795d43', 1.3);
+}
+
+function amphoraKnight(ctx, enemy) {
+  const damage = 1 - Math.max(0, enemy.shellHp / (enemy.maxShellHp || enemy.shellHp));
+  ellipse(ctx, -5, 16, 4, 2.4, '#9a7156'); ellipse(ctx, 5, 16, 4, 2.4, '#9a7156');
+  for (const side of [-1, 1]) {
+    ctx.beginPath(); ctx.ellipse(side * 11, -6, 4.3, 6.8, side * .2, 0, Math.PI * 2); ctx.strokeStyle = '#9c6c52'; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(side * 11, -6.5, 4.3, 6.8, side * .2, Math.PI, Math.PI * 1.7); ctx.strokeStyle = '#e4b28a'; ctx.lineWidth = 1.3; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(-7, -15); ctx.lineTo(7, -15); ctx.lineTo(7, -10); ctx.bezierCurveTo(17, -7, 14, 7, 7, 13); ctx.lineTo(6, 16); ctx.lineTo(-6, 16); ctx.lineTo(-7, 13); ctx.bezierCurveTo(-14, 7, -17, -7, -7, -10); ctx.closePath();
+  ctx.fillStyle = '#cc9775'; ctx.fill(); ctx.strokeStyle = '#966c51'; ctx.lineWidth = 1.2; ctx.stroke();
+  roundRect(ctx, -9, -17, 18, 4, 1.3, '#e0b58b', '#a37555', 1);
+  line(ctx, [[-10, -6], [10, -6]], '#f0cfa0', 2.8); line(ctx, [[-8, 10], [8, 10]], '#ecc695', 2.5);
+  for (const x of [-8, -2, 4]) line(ctx, [[x, -7], [x, -5], [x + 3, -5], [x + 3, -7]], '#a97758', .8);
+  roundRect(ctx, -8, -3, 16, 5, 1.8, '#7c6260'); spiritEyes(ctx, 0, -.5, .67, true);
+  polygon(ctx, [[0, 4], [2, 6], [0, 8], [-2, 6]], '#e6c3ef');
+  line(ctx, [[4, -13], [1, -10], [4, -7]], '#a47859', 1.1);
+  if (damage > .3) line(ctx, [[-8, 0], [-4, 3], [-6, 6], [-3, 9]], '#8d624d', 1.4);
+  if (damage > .65) { line(ctx, [[4, -7], [1, -3], [5, 3], [2, 7], [5, 13]], '#825b49', 1.6); line(ctx, [[5, 3], [10, 5]], '#825b49', 1.1); }
+}
+
+function pathFacing(path, distance = 0) {
+  let remaining = distance; let facing = 1;
   for (let i = 1; i < path.length; i += 1) {
     const dx = path[i][0] - path[i - 1][0]; const dy = path[i][1] - path[i - 1][1];
+    if (Math.abs(dx) > .1) facing = Math.sign(dx);
     const length = Math.hypot(dx, dy);
-    if (remaining <= length || i === path.length - 1) return Math.atan2(dy, dx);
+    if (remaining <= length || i === path.length - 1) return facing;
     remaining -= length;
   }
-  return 0;
+  return facing;
 }
 
-function drawBlimp(ctx, bloon, time, path) {
-  const bob = Math.sin(time * 2 + bloon.id) * .8;
-  ctx.save(); ctx.translate(bloon.x, bloon.y + bob);
-  ellipse(ctx, 5, 21, 25, 6, '#495e3c25');
-  ctx.save(); ctx.rotate(pathHeading(path, bloon.distance)); ctx.scale(.9, .9);
-  polygon(ctx, [[-18, -5], [-35, -18], [-33, -3], [-25, 2]], '#9392b5', '#636681', 1.4);
-  polygon(ctx, [[-18, 5], [-35, 18], [-33, 3], [-25, -2]], '#9392b5', '#636681', 1.4);
-  roundRect(ctx, -8, 12, 20, 10, 4, '#bcab83', '#867b64', 1.1);
-  for (const x of [-3, 4]) circle(ctx, x, 18, 2, '#637e89');
-  const hull = ctx.createLinearGradient(0, -17, 0, 17);
-  hull.addColorStop(0, '#a7b3cf'); hull.addColorStop(.38, '#7d93b8'); hull.addColorStop(1, '#566f99');
-  ellipse(ctx, 0, 0, 30, 16, hull, '#516580', 1.5);
-  for (const x of [-15, 13]) {
-    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 30, 16, 0, 0, Math.PI * 2); ctx.clip();
-    roundRect(ctx, x - 2, -17, 4, 34, 1, '#d6c28d', '#b29e70', .7); ctx.restore();
-    for (const y of [-10, 0, 10]) circle(ctx, x, y, .85, '#fff0c1');
+function trojanConstruct(ctx, enemy, time, path) {
+  const bob = Math.sin(time * 3 + enemy.id) * .45;
+  const material = activeArmor(enemy);
+  const health = Math.max(0, Math.min(1, enemy.shellHp / (enemy.maxShellHp || enemy.shellHp || 1)));
+  ctx.save(); ctx.translate(enemy.x, enemy.y + bob);
+  ellipse(ctx, 2, 20, 29, 7, '#495e3c25'); curseAura(ctx, enemy, time, 31);
+  ctx.save(); ctx.scale(pathFacing(path, enemy.distance) * .88, .88);
+  // An upright wooden horse on wheels carries the smaller possessed amphorae.
+  line(ctx, [[-23, -5], [-30, -10], [-31, 0], [-34, 5]], '#8e6951', 4);
+  roundRect(ctx, -23, -9, 45, 24, 6, '#c39b6e', '#8d7154', 1.4);
+  polygon(ctx, [[8, -6], [11, -28], [22, -30], [27, -24], [34, -21], [32, -12], [23, -11], [24, 12], [13, 12]], '#d0ab7b', '#917151', 1.4);
+  polygon(ctx, [[11, -28], [11, -35], [17, -30], [23, -35], [25, -27]], '#be9569', '#87694f', 1);
+  line(ctx, [[10, -27], [8, -20], [8, -12]], '#8c7057', 3);
+  for (const x of [-15, -5, 5, 15]) line(ctx, [[x, -7], [x, 13]], '#a1805c', .9);
+  line(ctx, [[-19, 2], [12, 2]], '#dfb98b', 1.2); line(ctx, [[18, -24], [27, -18]], '#e7c89a', 1.2);
+  roundRect(ctx, -7, -6, 17, 17, 2, '#a08065', '#886b54', 1);
+  polygon(ctx, [[1, -2], [5, 3], [1, 8], [-3, 3]], '#b798d3', '#836790', .8);
+  circle(ctx, 30, -15, 1.2, '#8d6d54');
+  const plate = material === 'bronze' ? '#cba05c' : '#bb8569';
+  const trim = material === 'bronze' ? '#efd18d' : '#e6bf93';
+  for (const x of [-13, 15]) {
+    roundRect(ctx, x - 2.3, -10, 4.6, 25, 1, plate, '#917049', .8);
+    for (const y of [-6, 3, 11]) circle(ctx, x, y, 1, trim);
   }
-  ellipse(ctx, -2, -9, 17, 3.8, '#dce6ef7a');
-  polygon(ctx, [[1, -7], [7, -2], [3, 7], [-3, 7], [-7, -2], [-1, -7]], '#e5ce8e', '#ac9563', 1);
-  polygon(ctx, [[1, -5], [-3, 1], [1, 0], [-1, 5], [4, -2], [1, -1]], '#7f87aa');
-  const health = Math.max(0, Math.min(1, bloon.shellHp / (bloon.maxShellHp || bloon.shellHp || 1)));
-  if (health < .67) line(ctx, [[20, -9], [16, -3], [21, 0]], '#435d80', 1.6);
-  if (health < .34) line(ctx, [[-8, 6], [-3, 10], [4, 9], [8, 13]], '#435d80', 1.6);
-  if (bloon.burnTime > 0) { flame(ctx, -18, 1, .5, time); flame(ctx, 15, 8, .4, time + 2); }
-  if (bloon.slowTime > 0) ellipse(ctx, 0, 0, 32, 19, '#d3f6ff22', '#daf9ffbb', 1.4);
+  // Extra bronze plates clearly show when the active stage needs forge or fire.
+  if (material === 'bronze') {
+    polygon(ctx, [[-20, -6], [-9, -7], [-9, 11], [-20, 10]], '#cda762', '#96764a', 1);
+    polygon(ctx, [[14, -25], [23, -27], [29, -22], [27, -16], [17, -15]], '#d2ae6c', '#96764a', 1);
+    line(ctx, [[-17, -3], [-12, -3]], '#efd399', 1.2);
+  } else {
+    polygon(ctx, [[-18, -4], [-11, -4], [-11, 5], [-14, 9], [-18, 5]], '#c18c70', '#986f56', .8);
+    line(ctx, [[-17, -2], [-12, -2]], '#ebc599', 1.5);
+  }
+  roundRect(ctx, 22, -24, 6, 5, 1.5, '#6c586b'); ellipse(ctx, 25, -21.5, 1.8, 1.5, '#dfb9ed');
+  roundRect(ctx, -27, 15, 55, 5, 1.5, '#a98b60', '#806e50', 1);
+  for (const x of [-17, 18]) {
+    circle(ctx, x, 20, 6, '#b89b68', '#806f50', 1.3);
+    ctx.save(); ctx.translate(x, 20); ctx.rotate(time * 1.8);
+    for (const a of [0, Math.PI / 2]) line(ctx, [[Math.cos(a) * -4.5, Math.sin(a) * -4.5], [Math.cos(a) * 4.5, Math.sin(a) * 4.5]], '#ddc18a', 1.2);
+    ctx.restore(); circle(ctx, x, 20, 1.8, '#8c7856');
+  }
+  if (health < .67) line(ctx, [[-19, -4], [-15, -1], [-18, 3], [-15, 7]], '#7e614c', 1.3);
+  if (health < .34) line(ctx, [[16, -17], [19, -12], [16, -8], [19, -4]], '#7e614c', 1.4);
+  if (enemy.burnTime > 0) { flame(ctx, -17, 1, .5, time); flame(ctx, 16, 7, .4, time + 2); }
+  if (enemy.slowTime > 0) ellipse(ctx, 0, 0, 34, 27, '#d3f6ff19', '#daf9ff99', 1.3);
   ctx.restore();
-  if (health < 1) { roundRect(ctx, -20, 28, 40, 3.5, 2, '#53658055'); roundRect(ctx, -20, 28, Math.max(1, 40 * health), 3.5, 2, '#e5c776'); }
+  if (health < 1) { roundRect(ctx, -20, 27, 40, 3.5, 2, '#6c597055'); roundRect(ctx, -20, 27, Math.max(1, 40 * health), 3.5, 2, material === 'bronze' ? '#e2bb6c' : '#d7a087'); }
+  armorMarks(ctx, enemy, health < 1 ? 35 : 28, true);
   ctx.restore();
 }
 
-function drawBloon(ctx, bloon, time, path) {
-  if (bloon.kind === 'blimp') { drawBlimp(ctx, bloon, time, path); return; }
-  const bob = Math.sin(time * 4 + bloon.id * 1.7) * 1.1;
-  ctx.save(); ctx.translate(bloon.x, bloon.y + bob); ctx.rotate(Math.sin(time * 3 + bloon.id) * .065);
-  ctx.scale(BLOON_SCALE, BLOON_SCALE);
-  ellipse(ctx, 3, 15, 8.5, 3.4, '#4c774422');
-  const color = BLOON_COLORS[Math.min(7, bloon.layer)] || COLORS.red;
-  line(ctx, [[0, 14], [2, 20], [0, 23]], '#54744c70', 1);
-  const gradient = ctx.createLinearGradient(-10, -13, 9, 14);
-  gradient.addColorStop(0, color); gradient.addColorStop(.65, color); gradient.addColorStop(1, '#34485f');
-  ellipse(ctx, 0, -1, 11.5, 14.3, gradient, '#38543f2e', 1);
-  if (bloon.layer >= 7) {
-    ctx.save(); ctx.beginPath(); ctx.ellipse(0, -1, 10.8, 13.8, 0, 0, Math.PI * 2); ctx.clip();
-    line(ctx, [[-17, 4], [12, -12]], '#e1c3ea', 4); line(ctx, [[-10, 17], [19, 1]], '#e1c3ea', 4); ctx.restore();
+function drawEnemy(ctx, enemy, time, path) {
+  if (enemy.kind === 'blimp') { trojanConstruct(ctx, enemy, time, path); return; }
+  const bob = Math.sin(time * 4 + enemy.id * 1.7) * 1.1;
+  ctx.save(); ctx.translate(enemy.x, enemy.y + bob); ctx.rotate(Math.sin(time * 3 + enemy.id) * .065);
+  ctx.scale(ENEMY_SCALE, ENEMY_SCALE);
+  ellipse(ctx, 2, 18, 9, 3.4, '#4c774422');
+  curseAura(ctx, enemy, time);
+  const material = activeArmor(enemy);
+  if (material === 'bronze') bronzeSentinel(ctx, enemy);
+  else if (material === 'ceramic') amphoraKnight(ctx, enemy);
+  else shade(ctx, enemy, time, enemy.kind === 'frost');
+  if (material && enemy.kind === 'frost') snowflake(ctx, 0, -25, 3.7, '#e9ffff');
+  armorMarks(ctx, enemy);
+  if (enemy.slowTime > 0) {
+    ellipse(ctx, 0, 1, 16, 20, '#d3f6ff22', '#dcfaffbb', 1.3);
+    line(ctx, [[-14, -11], [-9, -6]], '#f5ffff', 1.2); line(ctx, [[12, 8], [16, 12]], '#f5ffff', 1.2);
   }
-  ellipse(ctx, -4.2, -7, 3, 5, '#ffffff82', null, 1, .48);
-  ellipse(ctx, 4, 7, 4, 1.8, '#ffffff1c', null, 1, -.4);
-  polygon(ctx, [[0, 12], [-3, 16], [3, 16]], color, '#45614e30', .7);
-  if ((bloon.kind === 'bronze' || bloon.kind === 'ceramic') && bloon.shellHp > 0) shellArmor(ctx, bloon);
-  if (bloon.kind === 'frost') {
-    ellipse(ctx, 0, -1, 12, 15, '#b4e8eecc', '#709fba', 1.2);
-    polygon(ctx, [[-8, -11], [-1, -15], [6, -10], [10, 0], [5, 11], [-2, 14], [-10, 5]], '#c8edf166');
-    snowflake(ctx, 0, -1, 8, '#f6ffff');
-    ellipse(ctx, -5, -9, 2.1, 3.2, '#ffffffaa', null, 1, .5);
-  }
-  if (bloon.slowTime > 0) {
-    ellipse(ctx, 0, 1, 15, 18, '#d3f6ff33', '#dcfaffcc', 1.5);
-    line(ctx, [[-14, -11], [-9, -6]], '#f5ffff', 1.5); line(ctx, [[12, 8], [16, 12]], '#f5ffff', 1.5);
-  }
-  if (bloon.burnTime > 0) { flame(ctx, -7, 7, .48, time + bloon.id); flame(ctx, 5, 9, .4, time + bloon.id + 1); }
+  if (enemy.burnTime > 0) { flame(ctx, -7, 7, .48, time + enemy.id); flame(ctx, 5, 9, .4, time + enemy.id + 1); }
   ctx.restore();
 }
 
@@ -675,7 +773,7 @@ export function drawGame(ctx, state, view = {}) {
     if (tower.type === 'plane') airstrip(ctx, tower);
     else drawTower(ctx, tower, time);
   }
-  for (const bloon of state.bloons) drawBloon(ctx, bloon, time, map.path);
+  for (const enemy of state.bloons) drawEnemy(ctx, enemy, time, map.path);
   for (const shot of state.shots) drawShot(ctx, shot);
   for (const tower of state.towers) if (tower.type === 'plane') drawAircraft(ctx, tower, simulationTime);
   for (const effect of state.effects) drawEffect(ctx, effect);

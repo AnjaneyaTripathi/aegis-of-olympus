@@ -1,4 +1,4 @@
-name: Deploy Pop Patrol to GitHub Pages
+name: Deploy Aegis of Olympus to GitHub Pages
 
 on:
   push:

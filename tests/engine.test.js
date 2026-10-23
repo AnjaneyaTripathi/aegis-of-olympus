@@ -5,7 +5,7 @@ import {
   createGame, placeTower, canPlace, startWave, upgradeTower, sellTower,
   step, getTowerStats, serializeGame, restoreGame,
 } from '../src/engine.js';
-import { fixtureBloon, finishWave, attackFixture, distantBloon, playCampaign } from './helpers.js';
+import { fixtureBloon, finishWave, attackFixture, distantBloon, playCampaign, traceCampaign } from './helpers.js';
 
 const pathLength = PATH.slice(1).reduce((total, point, index) => (
   total + Math.hypot(point[0] - PATH[index][0], point[1] - PATH[index][1])
@@ -211,12 +211,20 @@ test('an undefended game ends in defeat and cannot start another wave', () => {
   assert.equal(startWave(state).ok, false);
 });
 
-test('earned-income defenses play every map and continue beyond the former thirty-wave finale', (t) => {
+test('a varied armor-countering defense reaches meaningful milestones using only earned coins', (t) => {
   for (const map of Object.values(MAPS)) {
-    const state = playCampaign(map.id, map.id === 'meadow' ? 31 : 6);
+    const state = playCampaign(map.id, map.id === 'meadow' ? 31 : 20);
     assert.equal(state.status, 'ready');
     assert.ok(state.lives > 0);
     t.diagnostic(`${map.id}: cleared ${state.round} waves with ${state.lives} lives, ${state.towers.length} towers, ${state.cash} coins remaining`);
     assert.equal(startWave(state).ok, true, 'surviving patrols can always continue');
   }
+});
+
+test('the former effortless strategy now leaks and fails before wave thirty-one', (t) => {
+  const result = traceCampaign('meadow', 31);
+  assert.ok(result.firstLeakRound !== null);
+  assert.equal(result.state.status, 'lost');
+  assert.ok(result.state.round <= 31);
+  t.diagnostic(`Former strategy: first leak on wave ${result.firstLeakRound}, defeated on wave ${result.state.round}`);
 });

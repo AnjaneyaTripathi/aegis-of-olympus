@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f7f6ef" />
-    <meta name="description" content="Command seven Greek gods across five winding maps. Defend against armored balloons and mighty blimps in endless waves of Pop Patrol, a free browser tower defense game." />
-    <title>Pop Patrol — Balloon Tower Defense</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23ed713b'/%3E%3Cellipse cx='32' cy='26' rx='17' ry='20' fill='%23fff7e7'/%3E%3Cpath d='M32 46l-4 5h8zM32 51q-8 6 0 10' fill='none' stroke='%23fff7e7' stroke-width='3'/%3E%3C/svg%3E" />
+    <meta name="description" content="Command seven Greek gods against cursed spirits and animated armor. Hold five winding maps through ever-harder waves in Aegis of Olympus, a free browser tower defense game." />
+    <title>Aegis of Olympus — Mythic Tower Defense</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2717%27%20fill%3D%27%23315b46%27%2F%3E%3Cpath%20d%3D%27m32%208%2019%207v17c0%2012-19%2024-19%2024S13%2044%2013%2032V15Z%27%20fill%3D%27%23ecd697%27%2F%3E%3Cpath%20d%3D%27m35%2017-13%2018h10l-3%2015%2014-22H33Z%27%20fill%3D%27%23315b46%27%2F%3E%3C%2Fsvg%3E" />
     <link rel="stylesheet" href="./styles.css" />
     <script type="module" src="./src/app.js"></script>
   </head>
@@ -32,11 +32,11 @@
 
     <div class="page-shell">
       <header class="site-header">
-        <a class="brand" href="./" aria-label="Pop Patrol home">
-          <span class="brand-mark"><svg viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="17" rx="11" ry="13"/><path d="m20 30-3 4h6Zm0 4q-6 4 0 8"/><path class="balloon-shine" d="M15 11q-3 3-2 6"/></svg></span>
-          <span>pop<span class="brand-light">patrol</span><span class="brand-dot">.</span></span>
+        <a class="brand" href="./" aria-label="Aegis of Olympus home">
+          <span class="brand-mark"><svg viewBox="0 0 40 44" aria-hidden="true"><path class="aegis-shield" d="m20 3 14 5v13c0 9-14 18-14 18S6 30 6 21V8Z"/><path class="aegis-bolt" d="m22 10-9 13h7l-2 11 10-16h-7Z"/></svg></span>
+          <span class="brand-wordmark"><span class="brand-name">Aegis</span><span class="brand-subtitle">of Olympus</span></span>
         </a>
-        <span class="header-tagline">Small gods. Mighty pops.</span>
+        <span class="header-tagline">Hold the line. Defy the curse.</span>
         <nav class="header-actions" aria-label="Game options">
           <button id="help-button" class="text-button" aria-label="How to play"><svg class="icon"><use href="#i-help"/></svg><span>How to play</span></button>
           <span class="header-divider"></span>
@@ -47,7 +47,7 @@
 
       <main>
         <div class="game-heading">
-          <div><p class="eyebrow">YOUR PATCH. AN OLYMPIAN PATROL.</p><h1>Keep the meadow <span>pop-free.</span></h1></div>
+          <div><p class="eyebrow">SEVEN GODS. ONE LAST LINE.</p><h1>Defend the <span>meadow.</span></h1></div>
           <button id="map-button" class="map-tag" aria-label="Change map. Current map: Meadow Loop" aria-haspopup="dialog"><span class="status-dot"></span><span id="map-name">Meadow Loop</span><span class="tag-divider">/</span><span class="muted">Change map</span><svg class="icon"><use href="#i-arrow"/></svg></button>
         </div>
 
@@ -57,15 +57,15 @@
               <div class="stat"><span class="stat-icon lives-icon"><svg class="icon"><use href="#i-heart"/></svg></span><div><span class="stat-label">LIVES</span><strong id="lives">100</strong></div></div>
               <div class="stat"><span class="stat-icon cash-icon"><svg class="icon"><use href="#i-coin"/></svg></span><div><span class="stat-label">COINS</span><strong id="cash">650</strong></div></div>
               <div class="stat"><span class="stat-icon wave-icon"><svg class="icon"><use href="#i-flag"/></svg></span><div><span class="stat-label">WAVE</span><strong><span id="round">01</span><span class="stat-total" title="Endless waves" aria-label="Endless waves"> / ∞</span></strong></div></div>
-              <div class="pops-stat"><span class="tiny-spark">✳</span><strong id="pops">0</strong><span>pops</span></div>
+              <div class="pops-stat" aria-label="Renown: 0" title="Renown earned by breaking curses and armor"><span class="tiny-spark">✳</span><strong id="pops">0</strong><span>renown</span></div>
             </div>
 
             <div class="board-wrap">
-              <canvas id="board" width="900" height="600" tabindex="0" role="application" aria-label="Meadow battlefield. Choose a god with keys 1 to 7, then click open ground to place. Use arrow keys and Enter for keyboard placement." aria-describedby="board-description">Your browser needs Canvas support to play Pop Patrol.</canvas>
-              <p id="board-description" class="sr-only">Balloons follow the path from the entrance arrow to the exit gate. Place towers on open ground beside the path. Arrows move your placement cursor; Enter places or selects a tower; Escape cancels. Selecting a tower opens its upgrades beside the board. Hermes flies around a ground shrine; select either his shrine or Hermes to upgrade him.</p>
+              <canvas id="board" width="900" height="600" tabindex="0" role="application" aria-label="Meadow battlefield. Choose a god with keys 1 to 7, then click open ground to place. Use arrow keys and Enter for keyboard placement." aria-describedby="board-description">Your browser needs Canvas support to play Aegis of Olympus.</canvas>
+              <p id="board-description" class="sr-only">Cursed spirits and animated armor follow the path from the entrance arrow to the exit gate. Place towers on open ground beside the path. Arrows move your placement cursor; Enter places or selects a tower; Escape cancels. Selecting a tower opens its upgrades beside the board. Hermes flies around a ground shrine; select either his shrine or Hermes to upgrade him.</p>
               <div id="placement-banner" class="placement-banner" hidden><span id="placement-text"></span><button id="cancel-placement" aria-label="Cancel tower placement"><svg class="icon"><use href="#i-close"/></svg></button></div>
-              <div id="intro-hint" class="intro-hint"><span class="hint-icon"><svg class="icon"><use href="#i-target"/></svg></span><div><strong>Every great patrol starts small.</strong><span>Pick a god, then find some open ground.</span></div><span class="hint-arrow">↗</span></div>
-              <div id="pause-overlay" class="pause-overlay" hidden><span class="pause-badge"><svg class="icon"><use href="#i-pause"/></svg></span><h2>Taking a breather.</h2><p>Your patrol can wait.</p><button id="resume-button" class="primary-button">Resume patrol<svg class="icon"><use href="#i-play"/></svg></button></div>
+              <div id="intro-hint" class="intro-hint"><span class="hint-icon"><svg class="icon"><use href="#i-target"/></svg></span><div><strong>Every legend starts somewhere.</strong><span>Pick a god, then find some open ground.</span></div><span class="hint-arrow">↗</span></div>
+              <div id="pause-overlay" class="pause-overlay" hidden><span class="pause-badge"><svg class="icon"><use href="#i-pause"/></svg></span><h2>Taking a breather.</h2><p>Olympus can wait.</p><button id="resume-button" class="primary-button">Resume battle<svg class="icon"><use href="#i-play"/></svg></button></div>
               <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
             </div>
 
@@ -75,7 +75,7 @@
               <p id="forecast-hint">Waves continue endlessly, growing tougher as you go.</p>
             </div>
             <div class="game-controls">
-              <div class="wave-status"><span id="wave-dot" class="status-dot"></span><div><strong id="wave-title">Ready when you are</strong><span id="wave-subtitle">Place your first tower to get started.</span></div></div>
+              <div class="wave-status"><span id="wave-dot" class="status-dot"></span><div><strong id="wave-title">Ready when you are</strong><span id="wave-subtitle">Call on your first god to get started.</span></div></div>
               <div class="play-controls">
                 <button id="speed-button" class="speed-button" aria-label="Game speed: 1 times. Click to change." title="Change speed (F)"><svg class="icon"><use href="#i-speed"/></svg><span>1×</span></button>
                 <button id="start-button" class="primary-button" disabled><span>Send wave 1</span><svg class="icon"><use href="#i-play"/></svg></button>
@@ -95,36 +95,37 @@
           </aside>
         </div>
 
-        <footer class="game-footer"><span><svg class="icon"><use href="#i-leaf"/></svg><span>Made for a little downtime.</span></span><span class="keyboard-hints"><kbd>1</kbd>–<kbd>7</kbd> gods<span>·</span><kbd>space</kbd> play / pause<span>·</span><kbd>esc</kbd> cancel</span><span id="save-status">Each map saves your patrol</span></footer>
+        <footer class="game-footer"><span><svg class="icon"><use href="#i-leaf"/></svg><span>A small defense. An endless legend.</span></span><span class="keyboard-hints"><kbd>1</kbd>–<kbd>7</kbd> gods<span>·</span><kbd>space</kbd> play / pause<span>·</span><kbd>esc</kbd> cancel</span><span id="save-status">Each map saves your defense</span></footer>
       </main>
-      <noscript><div class="noscript">Pop Patrol needs JavaScript to run. Enable JavaScript, then reload this page.</div></noscript>
+      <noscript><div class="noscript">Aegis of Olympus needs JavaScript to run. Enable JavaScript, then reload this page.</div></noscript>
     </div>
 
     <dialog id="help-dialog" class="modal">
       <button class="modal-close icon-button" data-close aria-label="Close instructions"><svg class="icon"><use href="#i-close"/></svg></button>
-      <span class="modal-eyebrow">WELCOME TO THE PATROL</span><h2>A good defense<br/>is a great offense.</h2><p>Seven Greek gods. Five winding maps. Endless waves. Keep balloons from reaching the exit as their numbers, speed, and toughness grow.</p>
-      <ol class="how-to"><li><span>01</span><div><strong>Pick your crew</strong><p>Choose a god, then click open ground beside the path. The circle shows its reach.</p></div></li><li><span>02</span><div><strong>Let the popping begin</strong><p>Send a wave. Your gods attack automatically. Popped layers and broken shells earn coins.</p></div></li><li><span>03</span><div><strong>Grow your defense</strong><p>Select a placed god to upgrade them or sell for 70% of their investment. Mix divine powers to counter different balloons.</p></div></li></ol>
-      <div class="help-tip"><strong>Colors count.</strong> Red balloons have one layer. Blue, green, yellow, pink, dark, and striped balloons have progressively more layers. Faster balloons need better coverage!</div>
+      <span class="modal-eyebrow">WELCOME TO OLYMPUS</span><h2>The gods stand guard.<br/>The curse marches on.</h2><p>Seven Greek gods. Five winding maps. Endless waves. Keep cursed spirits from reaching the gate as their numbers, speed, and strength grow. Frostfall Pass and Moonlit Garden bring fiercer enemies.</p>
+      <ol class="how-to"><li><span>01</span><div><strong>Summon your defenders</strong><p>Choose a god, then click open ground beside the path. The circle shows its reach.</p></div></li><li><span>02</span><div><strong>Hold the line</strong><p>Send a wave. Your gods attack automatically. Breaking curse layers and armor earns coins and Renown.</p></div></li><li><span>03</span><div><strong>Grow your defense</strong><p>Select a placed god to upgrade them or sell for 70% of their investment. Mix divine powers to counter different enemies.</p></div></li></ol>
+      <div class="help-tip"><strong>Break the curse.</strong> Shades glow red, blue, green, gold, pink, dark, or violet. Stronger shades carry more curse layers; their glow changes as you weaken them. Later waves also strengthen each layer.</div>
       <div class="help-tip"><strong>Take to the skies.</strong> Hermes circles his shrine and fires from the air. Place his shrine near several bends, then select Hermes or his shrine to upgrade him.</div>
-      <div class="enemy-guide" aria-label="Advanced balloon guide">
-        <div><span class="threat-chip threat-bronze"><span class="threat-mark" aria-hidden="true"></span>Bronze armor</span><p>Only Hephaestus’s bombs or Hestia’s fire can break the shell. Other gods can pop the layers inside.</p></div>
-        <div><span class="threat-chip threat-frost"><span class="threat-mark" aria-hidden="true"></span>Frost balloons</span><p>Immune to Poseidon’s attacks and slowing tides. Bring arrows, blades, lightning, bombs, or fire.</p></div>
-        <div><span class="threat-chip threat-ceramic"><span class="threat-mark" aria-hidden="true"></span>Ceramic shells</span><p>Thick shells need repeated hits. Every god can damage them. Strong upgrades help.</p></div>
-        <div><span class="threat-chip threat-blimp"><span class="threat-mark" aria-hidden="true"></span>Blimps</span><p>Huge hulls release ceramic balloons when broken. Keep some popping power farther along the route.</p></div>
+      <div class="enemy-guide" aria-label="Cursed enemy guide">
+        <div><span class="threat-chip threat-bronze"><span class="threat-mark" aria-hidden="true"></span>Bronze Sentinels</span><p>Only Hephaestus’s bombs or Hestia’s fire can break bronze plates. Destroy the armor to expose the Shade within.</p></div>
+        <div><span class="threat-chip threat-frost"><span class="threat-mark" aria-hidden="true"></span>Northwind Wraiths</span><p>Immune to Poseidon’s attacks and slowing tides. Bring arrows, blades, lightning, bombs, or fire.</p></div>
+        <div><span class="threat-chip threat-ceramic"><span class="threat-mark" aria-hidden="true"></span>Amphora Knights</span><p>Clay armor takes repeated hits from any god. Elite knights hide bronze armor beneath the clay.</p></div>
+        <div><span class="threat-chip threat-blimp"><span class="threat-mark" aria-hidden="true"></span>Trojan Constructs</span><p>These possessed siege horses release two Amphora Knights when their last armor stage breaks. Keep defenders farther along the route.</p></div>
       </div>
+      <div class="help-tip"><strong>Armor comes in stages.</strong> Small shield marks show the remaining stages. Each stage must break before the next can take damage. Bronze still needs bombs or fire, even when it is hidden beneath clay.</div>
       <p class="help-keyboard">Keyboard: <kbd>1</kbd>–<kbd>7</kbd> select · arrows move · <kbd>enter</kbd> place · <kbd>space</kbd> play/pause · <kbd>F</kbd> speed · <kbd>M</kbd> sound</p>
-      <button class="primary-button full-width" data-close>Got it. Let’s pop.<svg class="icon"><use href="#i-arrow"/></svg></button>
+      <button class="primary-button full-width" data-close>Stand with Olympus.<svg class="icon"><use href="#i-arrow"/></svg></button>
     </dialog>
 
     <dialog id="map-dialog" class="modal map-modal" aria-labelledby="map-dialog-title">
       <button class="modal-close icon-button" data-close aria-label="Close map selection"><svg class="icon"><use href="#i-close"/></svg></button>
-      <span class="modal-eyebrow">FIVE PATCHES. PLENTY OF POPS.</span><h2 id="map-dialog-title">Pick your next patrol.</h2><p>Looping trails, winding switchbacks, and endless waves. Each map is a new test for your gods.</p>
+      <span class="modal-eyebrow">FIVE REALMS. AN ENDLESS SIEGE.</span><h2 id="map-dialog-title">Choose your battleground.</h2><p>Looping trails, winding switchbacks, and endless waves. Each map is a new test for your gods.</p>
       <div id="map-list" class="map-list"></div>
       <p class="map-save-note"><svg class="icon"><use href="#i-flag"/></svg><span>Each map keeps its own progress. Leave during a wave and you’ll return to the start of that wave.</span></p>
     </dialog>
 
-    <dialog id="restart-dialog" class="modal compact-modal"><span class="modal-eyebrow">A FRESH START</span><h2>One more go?</h2><p>This will replace your patrol on the current map. You’ll start at wave 1 with 100 lives and 650 coins. Your other maps keep their progress.</p><div class="modal-actions"><button class="secondary-button" data-close>Keep playing</button><button id="confirm-restart" class="primary-button">New patrol<svg class="icon"><use href="#i-reset"/></svg></button></div></dialog>
+    <dialog id="restart-dialog" class="modal compact-modal"><span class="modal-eyebrow">A FRESH START</span><h2>One more go?</h2><p>This will replace your defense on the current map. You’ll start at wave 1 with 100 lives and 650 coins. Your other maps keep their progress.</p><div class="modal-actions"><button class="secondary-button" data-close>Keep playing</button><button id="confirm-restart" class="primary-button">New defense<svg class="icon"><use href="#i-reset"/></svg></button></div></dialog>
 
-    <dialog id="result-dialog" class="modal compact-modal"><span id="result-eyebrow" class="modal-eyebrow">PATROL COMPLETE</span><div id="result-symbol" class="result-symbol">✳</div><h2 id="result-title">Even legends try again.</h2><p id="result-description"></p><div class="result-stats"><div><strong id="result-round">0</strong><span>waves cleared</span></div><div><strong id="result-pops">0</strong><span>pops earned</span></div></div><button id="play-again" class="primary-button full-width">Another round?<svg class="icon"><use href="#i-reset"/></svg></button><button class="text-button result-dismiss" data-close>Back to the map</button></dialog>
+    <dialog id="result-dialog" class="modal compact-modal"><span id="result-eyebrow" class="modal-eyebrow">DEFENSE ENDED</span><div id="result-symbol" class="result-symbol">✳</div><h2 id="result-title">Even legends try again.</h2><p id="result-description"></p><div class="result-stats"><div><strong id="result-round">0</strong><span>waves cleared</span></div><div><strong id="result-pops">0</strong><span>renown earned</span></div></div><button id="play-again" class="primary-button full-width">Another round?<svg class="icon"><use href="#i-reset"/></svg></button><button class="text-button result-dismiss" data-close>Back to the map</button></dialog>
   </body>
 </html>

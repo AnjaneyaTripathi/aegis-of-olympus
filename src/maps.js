@@ -12,7 +12,7 @@ export const MAPS = {
     id: 'meadow',
     name: 'Meadow Loop',
     subtitle: 'Sunny fields & three garden circuits',
-    description: 'Balloons circle three garden islands before escaping south. Defend the loop entrances and the diagonal crossing between gardens.',
+    description: 'Cursed spirits circle three garden islands before escaping south. Defend the loop entrances and the diagonal crossing between gardens.',
     difficulty: 'Balanced',
     start: { x: 145, y: 210 },
     theme: {

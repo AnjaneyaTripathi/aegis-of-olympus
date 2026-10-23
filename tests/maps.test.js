@@ -228,6 +228,7 @@ test('one unupgraded starter is not enough to defend any of the five maps', (t) 
     }
     assert.equal(state.status, 'lost', `${map.id}: upgrades and additional towers should matter`);
     assert.equal(state.lives, 0);
+    assert.ok(state.round <= 5, `${map.id}: an unupgraded starter must face pressure in the opening waves`);
     t.diagnostic(`${map.id}: single starter lost on wave ${state.round}`);
   }
 });

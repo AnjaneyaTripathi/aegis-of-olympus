@@ -1,9 +1,9 @@
 {
-  "name": "pop-patrol",
+  "name": "aegis-of-olympus",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A playful, static balloon tower defense game for GitHub Pages.",
+  "description": "An endless Greek mythology tower defense game with cursed spirits and layered armor, ready for GitHub Pages.",
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "test": "node --test",

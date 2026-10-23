@@ -137,6 +137,6 @@ server.on('error', (error) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`Pop Patrol is running at http://127.0.0.1:${server.address().port}${base}`);
+  console.log(`Aegis of Olympus is running at http://127.0.0.1:${server.address().port}${base}`);
   console.log(`Serving ${built ? 'dist/' : 'source files'}. Press Ctrl+C to stop.`);
 });
