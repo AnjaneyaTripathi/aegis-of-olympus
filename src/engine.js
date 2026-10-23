@@ -1,0 +1,620 @@
+/** A deterministic, dependency-free tower defense simulation. */
+import { WIDTH, HEIGHT, MAPS, DEFAULT_MAP_ID, getMap, ROAD_WIDTH, TOWER_RADIUS, TOWER_SPACING } from './maps.js';
+import { HISTORICAL_MAPS_V2, HISTORICAL_FOOTPRINT_V2, HISTORICAL_COSTS_V2, getHistoricalMapV2 } from './map-history.js';
+export { WIDTH, HEIGHT, MAPS, DEFAULT_MAP_ID, getMap, ROAD_WIDTH, TOWER_RADIUS, TOWER_SPACING };
+
+// Retain the old geometry exclusively for validating and migrating version 1 saves.
+const LEGACY_PATH = [
+  [-30, 160], [160, 160], [160, 420], [360, 420], [360, 220],
+  [580, 220], [580, 460], [760, 460], [760, 110], [930, 110],
+];
+export const PATH = getMap(DEFAULT_MAP_ID).path;
+
+export const BLOON_COLORS = ['#ffffff', '#f65b68', '#56b7ef', '#66ce91', '#ffd65c', '#f894cf', '#596078', '#a397e8'];
+const SPEEDS = [0, 64, 80, 98, 125, 145, 115, 132];
+const MAX_LEVEL = 3;
+const MAX_SHOTS = 180;
+const MAX_EFFECTS = 200;
+const MAX_BLOONS = 180;
+function geometry(path) {
+  const segments = path.slice(1).map((point, index) => ({
+    from: path[index], to: point,
+    length: Math.hypot(point[0] - path[index][0], point[1] - path[index][1]),
+  }));
+  return { path, segments, length: segments.reduce((sum, segment) => sum + segment.length, 0) };
+}
+const mapGeometry = new Map(Object.values(MAPS).map((map) => [map.id, geometry(map.path)]));
+const historicalGeometryV2 = new Map(Object.values(HISTORICAL_MAPS_V2).map((map) => [map.id, geometry(map.path)]));
+const legacyGeometry = geometry(LEGACY_PATH);
+export const PATH_LENGTH = mapGeometry.get(DEFAULT_MAP_ID).length;
+
+export function getPathLength(mapId = DEFAULT_MAP_ID) {
+  return mapGeometry.get(getMap(mapId).id).length;
+}
+
+export const TOWERS = {
+  dart: {
+    name: 'Apollo', cost: 180, range: 116, interval: 0.64, damage: 1,
+    color: '#d5a851', description: 'The sun god fires precise golden arrows. A dependable first defender.',
+    upgrades: [
+      { name: 'Sharpened arrows', cost: 200, description: 'Golden arrows pierce two layers at once.' },
+      { name: 'Sun sight', cost: 360, description: 'Longer reach and a quicker bow.' },
+      { name: "Apollo's volley", cost: 650, description: 'A swift volley of three-layer arrows.' },
+    ],
+  },
+  tack: {
+    name: 'Ares', cost: 300, range: 82, interval: 1.05, damage: 1,
+    color: '#c56765', description: 'The war god sends spinning blades into every nearby balloon.',
+    upgrades: [
+      { name: 'Longer blades', cost: 240, description: 'Spinning blades reach a wider circle.' },
+      { name: 'Twin edges', cost: 420, description: 'Every blade cuts through two layers.' },
+      { name: 'Whirlwind', cost: 780, description: 'Faster bursts of three-layer blades.' },
+    ],
+  },
+  ice: {
+    name: 'Poseidon', cost: 380, range: 99, interval: 1.65, damage: 1,
+    color: '#67bfce', description: 'Slowing tides hold a crowd in place. Frost balloons resist his waters.',
+    upgrades: [
+      { name: 'Rising tide', cost: 240, description: 'Wider waters slow enemies for longer.' },
+      { name: 'Undertow', cost: 440, description: 'Two-layer waves with a stronger slowing current.' },
+      { name: 'Tsunami', cost: 860, description: 'Frequent tidal surges across a huge area.' },
+    ],
+  },
+  bomb: {
+    name: 'Hephaestus', cost: 520, range: 130, interval: 1.35, damage: 2,
+    color: '#b68b67', description: 'Forge bombs blast groups apart and crack stubborn bronze armor.',
+    upgrades: [
+      { name: 'Bigger boom', cost: 340, description: 'A larger blast with three-layer damage.' },
+      { name: 'Quick fuse', cost: 560, description: 'Faster reloads and a little more range.' },
+      { name: 'Meteor shot', cost: 1050, description: 'Huge explosions that pop five layers.' },
+    ],
+  },
+  super: {
+    name: 'Zeus', cost: 1500, range: 150, interval: 0.15, damage: 1,
+    color: '#b9a4e5', description: 'The king of Olympus hurls a relentless storm of lightning bolts.',
+    upgrades: [
+      { name: 'Charged bolts', cost: 900, description: 'Long-range lightning pierces two layers.' },
+      { name: 'Thunderclap', cost: 1500, description: 'A much faster storm of lightning bolts.' },
+      { name: 'Storm king', cost: 2700, description: 'Three-layer lightning at dazzling speed.' },
+    ],
+  },
+  plane: {
+    name: 'Hermes', cost: 900, range: 140, interval: 0.28, damage: 1,
+    color: '#e8b56a', description: 'The winged messenger circles his shrine and attacks from the sky.',
+    upgrades: [
+      { name: 'Winged sandals', cost: 440, description: 'Longer reach and two-layer sky bolts.' },
+      { name: 'Swift messenger', cost: 780, description: 'Faster attacks across a wider patrol.' },
+      { name: 'Sky herald', cost: 1400, description: 'A swift stream of three-layer sky bolts.' },
+    ],
+  },
+  fire: {
+    name: 'Hestia', cost: 650, range: 100, interval: 1.25, damage: 1,
+    color: '#ee8553', description: 'Sacred flames burn nearby balloons and melt bronze armor over time.',
+    upgrades: [
+      { name: 'Sacred embers', cost: 420, description: 'Stronger flames burn longer and reach farther.' },
+      { name: 'Blazing hearth', cost: 680, description: 'Faster pulses strike two layers at once.' },
+      { name: 'Eternal flame', cost: 1250, description: 'A wide ring of fierce, long-lasting fire.' },
+    ],
+  },
+};
+
+/** Effective stats are computed rather than stored, including after loading. */
+export function getTowerStats(tower) {
+  const base = TOWERS[tower?.type];
+  if (!base) return null;
+  const level = Math.max(0, Math.min(MAX_LEVEL, tower.level || 0));
+  const stats = { range: base.range, interval: base.interval, damage: base.damage, splash: 0, slowFactor: 1, slowDuration: 0 };
+  switch (tower.type) {
+    case 'dart':
+      if (level >= 1) stats.damage = 2;
+      if (level >= 2) { stats.range = 150; stats.interval = 0.52; }
+      if (level >= 3) { stats.damage = 3; stats.interval = 0.4; }
+      break;
+    case 'tack':
+      if (level >= 1) stats.range = 102;
+      if (level >= 2) stats.damage = 2;
+      if (level >= 3) { stats.damage = 3; stats.interval = 0.68; }
+      break;
+    case 'ice':
+      stats.slowFactor = 0.55;
+      stats.slowDuration = 2.3;
+      if (level >= 1) { stats.range = 119; stats.slowDuration = 3.2; }
+      if (level >= 2) { stats.damage = 2; stats.slowFactor = 0.35; }
+      if (level >= 3) { stats.range = 139; stats.interval = 1.05; }
+      break;
+    case 'bomb':
+      stats.splash = 47;
+      if (level >= 1) { stats.splash = 62; stats.damage = 3; }
+      if (level >= 2) { stats.interval = 0.95; stats.range = 151; }
+      if (level >= 3) { stats.splash = 77; stats.damage = 5; }
+      break;
+    case 'super':
+      if (level >= 1) { stats.range = 172; stats.damage = 2; }
+      if (level >= 2) stats.interval = 0.1;
+      if (level >= 3) { stats.range = 189; stats.damage = 3; stats.interval = 0.08; }
+      break;
+    case 'plane':
+      stats.orbitRadiusX = 90;
+      stats.orbitRadiusY = 55;
+      stats.orbitSpeed = 0.9;
+      if (level >= 1) { stats.range = 158; stats.damage = 2; }
+      if (level >= 2) { stats.interval = 0.2; stats.orbitRadiusX = 106; stats.orbitRadiusY = 64; }
+      if (level >= 3) { stats.range = 178; stats.damage = 3; stats.interval = 0.15; }
+      break;
+    case 'fire':
+      stats.burnDps = 3;
+      stats.burnDuration = 2;
+      if (level >= 1) { stats.range = 116; stats.burnDps = 5; stats.burnDuration = 3; }
+      if (level >= 2) { stats.damage = 2; stats.interval = 1; }
+      if (level >= 3) { stats.range = 134; stats.damage = 3; stats.burnDps = 9; stats.burnDuration = 3.5; }
+      break;
+  }
+  return stats;
+}
+
+/** Aircraft heading follows its orbit; attacks use this same position. */
+export function getTowerPosition(tower, time = 0) {
+  if (tower.type !== 'plane') return { x: tower.x, y: tower.y, angle: tower.angle || 0 };
+  const stats = getTowerStats(tower);
+  const rx = Math.min(stats.orbitRadiusX, (WIDTH - 36) / 2);
+  const ry = Math.min(stats.orbitRadiusY, (HEIGHT - 36) / 2);
+  const centerX = Math.max(18 + rx, Math.min(WIDTH - 18 - rx, tower.x));
+  const centerY = Math.max(18 + ry, Math.min(HEIGHT - 18 - ry, tower.y));
+  const angle = (Number.isFinite(time) ? time : 0) * stats.orbitSpeed + (tower.id || 0) * 2.399963229728653;
+  return {
+    x: centerX + Math.cos(angle) * rx,
+    y: centerY + Math.sin(angle) * ry,
+    angle: Math.atan2(Math.cos(angle) * ry, -Math.sin(angle) * rx),
+  };
+}
+
+export function createGame(mapId = DEFAULT_MAP_ID) {
+  return {
+    mapId: getMap(mapId).id,
+    cash: 650, lives: 100, round: 0, status: 'ready',
+    towers: [], bloons: [], shots: [], effects: [], pops: 0,
+    wave: { total: 0, spawned: 0, remaining: 0, elapsed: 0, nextSpawn: 0 },
+    time: 0, nextId: 1, checkpoint: null,
+  };
+}
+
+function distanceToSegment(x, y, from, to) {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const fraction = Math.max(0, Math.min(1, ((x - from[0]) * dx + (y - from[1]) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - from[0] - fraction * dx, y - from[1] - fraction * dy);
+}
+
+function allocateId(state) {
+  if (!Number.isSafeInteger(state.nextId) || state.nextId < 1) {
+    state.nextId = 1;
+    state.idsWrapped = true;
+  }
+  if (state.idsWrapped) {
+    while ([...state.towers, ...state.bloons, ...state.shots].some((item) => item.id === state.nextId)) state.nextId += 1;
+  }
+  const id = state.nextId;
+  if (id === Number.MAX_SAFE_INTEGER) {
+    state.nextId = 1;
+    state.idsWrapped = true;
+  } else {
+    state.nextId += 1;
+  }
+  return id;
+}
+
+function positionCheck(towers, x, y, mapId = DEFAULT_MAP_ID, version = 3) {
+  const legacy = version === 1;
+  const footprint = version === 2 ? HISTORICAL_FOOTPRINT_V2 : {
+    margin: legacy ? 25 : 18,
+    clearance: legacy ? 50 : ROAD_WIDTH / 2 + TOWER_RADIUS,
+    radius: legacy ? 22 : TOWER_RADIUS,
+    spacing: legacy ? 48 : TOWER_SPACING,
+  };
+  const { margin, clearance, radius, spacing } = footprint;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || x < margin || y < margin || x > WIDTH - margin || y > HEIGHT - margin) {
+    return { ok: false, reason: 'Keep your tower inside the garden.' };
+  }
+  const map = version === 2 ? getHistoricalMapV2(mapId) : getMap(mapId);
+  if (!map) return { ok: false, reason: 'This garden is unavailable.' };
+  const route = legacy ? legacyGeometry : (version === 2 ? historicalGeometryV2 : mapGeometry).get(map.id);
+  if (route.segments.some(({ from, to }) => distanceToSegment(x, y, from, to) < clearance)) {
+    return { ok: false, reason: 'Leave the path clear for balloons.' };
+  }
+  const obstacles = legacy ? [{ type: 'pond', x: 442, y: 505, rx: 72, ry: 44 }] : map.obstacles;
+  for (const obstacle of obstacles) {
+    if (((x - obstacle.x) / (obstacle.rx + radius)) ** 2 + ((y - obstacle.y) / (obstacle.ry + radius)) ** 2 < 1) {
+      return { ok: false, reason: obstacle.type === 'pond' ? 'Towers need dry land.' : 'Find a spot clear of the rocks.' };
+    }
+  }
+  if (towers.some((tower) => Math.hypot(tower.x - x, tower.y - y) < spacing)) {
+    return { ok: false, reason: 'Give your towers a little more room.' };
+  }
+  return { ok: true };
+}
+
+export function canPlace(state, type, x, y) {
+  if (typeof type !== 'string' || !Object.hasOwn(TOWERS, type)) return { ok: false, reason: 'Choose a tower first.' };
+  if (state.status === 'lost' || state.status === 'won') return { ok: false, reason: 'Start a new garden to build again.' };
+  const position = positionCheck(state.towers, x, y, state.mapId);
+  if (!position.ok) return position;
+  if (state.cash < TOWERS[type].cost) return { ok: false, reason: 'You need a few more coins.' };
+  return { ok: true };
+}
+
+export function placeTower(state, type, x, y) {
+  const result = canPlace(state, type, x, y);
+  if (!result.ok) return result;
+  const tower = { id: allocateId(state), type, x, y, level: 0, angle: -Math.PI / 2, cooldown: 0, pops: 0, invested: TOWERS[type].cost };
+  state.cash -= tower.invested;
+  state.towers.push(tower);
+  return { ok: true, tower };
+}
+
+export function upgradeTower(state, id) {
+  if (state.status === 'won' || state.status === 'lost') return { ok: false, reason: 'This garden has finished its adventure.' };
+  const tower = state.towers.find((candidate) => candidate.id === id);
+  if (!tower) return { ok: false, reason: 'Select a tower to upgrade.' };
+  const upgrade = TOWERS[tower.type].upgrades[tower.level];
+  if (!upgrade) return { ok: false, reason: 'This tower is fully upgraded.' };
+  if (state.cash < upgrade.cost) return { ok: false, reason: 'You need a few more coins.' };
+  state.cash -= upgrade.cost;
+  tower.invested += upgrade.cost;
+  tower.level += 1;
+  return { ok: true, tower };
+}
+
+export function sellTower(state, id) {
+  if (state.status === 'won' || state.status === 'lost') return { ok: false, reason: 'This garden has finished its adventure.' };
+  const index = state.towers.findIndex((tower) => tower.id === id);
+  if (index < 0) return { ok: false, reason: 'Select a tower to sell.' };
+  const [tower] = state.towers.splice(index, 1);
+  const refund = Math.floor(tower.invested * 7 / 10);
+  state.cash += refund;
+  return { ok: true, refund, tower };
+}
+
+/** A repeatable progression: no randomness is required to resume or test waves. */
+export function waveInfo(round) {
+  const numeric = Number(round);
+  const number = Number.isFinite(numeric) ? Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(numeric))) : 1;
+  const maxLayer = number < 3 ? number : number < 6 ? 3 : number < 9 ? 4 : number < 13 ? 5 : number < 18 ? 6 : 7;
+  const total = Math.min(420, 28 + (number - 1) * 4 + Math.floor(number / 5) * 6 + (number >= 30 ? 30 : 0));
+  const interval = Math.max(0.12, 0.55 - (number - 1) * 0.012);
+  const bonus = Math.min(2500, 90 + number * 10);
+  const healthScale = Math.min(1e9, 1 + Math.max(0, number - 20) * 0.075 + Math.max(0, number - 50) ** 1.25 * 0.008);
+  const speedScale = Math.min(3.5, 1.18 * (1 + Math.min(number - 1, 45) * 0.018 + Math.sqrt(Math.max(0, number - 46)) * 0.018));
+  const threats = [];
+  if (number >= 6) threats.push({ kind: 'bronze', name: 'Bronze armor', hint: 'Bronze shells: use Hephaestus bombs or Hestia fire.' });
+  if (number >= 9) threats.push({ kind: 'frost', name: 'Frost balloons', hint: "Frost ignores Poseidon's damage and slowing tides." });
+  if (number >= 14) threats.push({ kind: 'ceramic', name: 'Ceramic shells', hint: 'Tough ceramic shells need repeated hits.' });
+  if (number >= 24) threats.push({ kind: 'blimp', name: 'Titan blimps', hint: 'Titan hulls burst into two ceramic balloons.' });
+  const descriptions = ['Red balloons ahead. Apollo is a great first defender.', 'Blue balloons hide a red layer inside.', 'Green balloons bring a little extra speed.', 'Yellow balloons are speedy. Cover the bends.', 'Pink balloons are the fastest of the bunch.', 'Dark balloons pack six layers. Bring some power.', 'Striped balloons carry seven colorful layers.'];
+  const introduction = { 6: threats[0]?.hint, 9: threats[1]?.hint, 14: threats[2]?.hint, 24: threats[3]?.hint }[number];
+  return { round: number, total, interval, bonus, maxLayer, threats, healthScale, speedScale, description: introduction || (number > 30 ? 'The siege continues. Stronger shells and faster enemies approach.' : descriptions[maxLayer - 1]) };
+}
+
+export function startWave(state) {
+  if (state.status !== 'ready') return { ok: false, reason: state.status === 'running' ? 'This wave is already underway.' : 'Start a new garden to play again.' };
+  if (!Number.isSafeInteger(state.round) || state.round >= Number.MAX_SAFE_INTEGER) return { ok: false, reason: 'This journey has reached the largest supported round number.' };
+  state.checkpoint = checkpointData(state);
+  state.round += 1;
+  const info = waveInfo(state.round);
+  state.wave = { ...info, spawned: 0, remaining: info.total, elapsed: 0, nextSpawn: 0.25, pendingChildren: [] };
+  state.status = 'running';
+  return { ok: true };
+}
+
+function pointAt(distance, route) {
+  let remaining = Math.max(0, distance);
+  for (const segment of route.segments) {
+    if (remaining <= segment.length) {
+      const fraction = remaining / segment.length;
+      return { x: segment.from[0] + (segment.to[0] - segment.from[0]) * fraction, y: segment.from[1] + (segment.to[1] - segment.from[1]) * fraction };
+    }
+    remaining -= segment.length;
+  }
+  return { x: route.path.at(-1)[0], y: route.path.at(-1)[1] };
+}
+
+function createEnemy(state, kind, layer, distance = 0) {
+  const scale = state.wave.healthScale || 1;
+  const shellHp = Math.ceil(({ bronze: 5, ceramic: 14, blimp: 100 }[kind] || 0) * scale);
+  const position = pointAt(distance, mapGeometry.get(state.mapId));
+  return {
+    id: allocateId(state), ...position, distance, layer, maxLayer: layer, kind,
+    shellHp, maxShellHp: shellHp, layerHp: 1, slowTime: 0, slowFactor: 1,
+    burnTime: 0, burnDps: 0, burnSourceId: null,
+  };
+}
+
+function spawnPendingChildren(state) {
+  const pending = state.wave.pendingChildren ||= [];
+  while (pending.length > 0 && state.bloons.length < MAX_BLOONS) {
+    const child = pending.shift();
+    state.bloons.push(createEnemy(state, child.kind, child.layer, child.distance));
+  }
+}
+
+function spawnBloon(state) {
+  const maxLayer = state.wave.maxLayer || waveInfo(state.round).maxLayer;
+  const index = state.wave.spawned;
+  const layer = state.round === 1 ? 1 : Math.max(1, maxLayer - (index % 5 === 0 ? 2 : index % 3 === 0 ? 1 : 0));
+  let kind = 'normal';
+  if (state.round >= 24 && (index + 1) % Math.max(10, 36 - Math.floor((state.round - 24) / 4)) === 0) kind = 'blimp';
+  else if (state.round >= 14 && index % 7 === 3) kind = 'ceramic';
+  else if (state.round >= 9 && index % 9 === 4) kind = 'frost';
+  else if (state.round >= 6 && index % 8 === 2) kind = 'bronze';
+  state.bloons.push(createEnemy(state, kind, kind === 'blimp' ? 7 : layer));
+  state.wave.spawned += 1;
+}
+
+function effect(state, type, x, y, radius, color, ttl = 0.3) {
+  if (state.effects.length >= MAX_EFFECTS) state.effects.shift();
+  state.effects.push({ type, x, y, radius, color, ttl, maxTtl: ttl });
+}
+
+function shot(state, tower, target) {
+  if (state.shots.length >= MAX_SHOTS) state.shots.shift();
+  const ttl = tower.type === 'super' ? 0.1 : tower.type === 'bomb' ? 0.22 : 0.16;
+  const position = getTowerPosition(tower, state.time);
+  state.shots.push({ id: allocateId(state), type: tower.type, fromX: position.x, fromY: position.y, x: target.x, y: target.y, ttl, maxTtl: ttl, color: TOWERS[tower.type].color });
+}
+
+function award(state, tower, amount) {
+  state.cash = Math.min(Number.MAX_SAFE_INTEGER, state.cash + amount);
+  state.pops = Math.min(Number.MAX_SAFE_INTEGER, state.pops + amount);
+  if (tower) tower.pops = Math.min(Number.MAX_SAFE_INTEGER, tower.pops + amount);
+}
+
+function splitBlimp(state, bloon) {
+  const pending = state.wave.pendingChildren ||= [];
+  for (let index = 0; index < 2; index += 1) {
+    pending.push({ kind: 'ceramic', layer: 7, distance: Math.max(0, bloon.distance - (index + 1) * 10) });
+  }
+  // Include children in both totals so the wave cannot finish with offspring queued.
+  state.wave.total += 2;
+  state.wave.spawned += 2;
+  bloon.layer = 0;
+}
+
+function hit(state, tower, bloon, damage, damageType = tower?.type) {
+  if (bloon.layer <= 0 || damage <= 0) return;
+  if (bloon.kind === 'frost' && damageType === 'ice') return;
+  if (bloon.shellHp > 0) {
+    if (bloon.kind === 'bronze' && damageType !== 'bomb' && damageType !== 'fire') return;
+    const absorbed = Math.min(bloon.shellHp, damage);
+    bloon.shellHp = Math.max(0, bloon.shellHp - absorbed);
+    damage -= absorbed;
+    if (bloon.shellHp > 1e-8) return;
+    bloon.shellHp = 0;
+    award(state, tower, { bronze: 3, ceramic: 6, blimp: 20 }[bloon.kind] || 1);
+    effect(state, 'pop', bloon.x, bloon.y, 18, '#e3c28e', 0.32);
+    if (bloon.kind === 'blimp') {
+      splitBlimp(state, bloon);
+      return;
+    }
+  }
+  const previousLayer = bloon.layer;
+  while (damage > 1e-8 && bloon.layer > 0) {
+    const hp = bloon.layerHp ?? 1;
+    const absorbed = Math.min(hp, damage);
+    bloon.layerHp = hp - absorbed;
+    damage -= absorbed;
+    if (bloon.layerHp <= 1e-8) {
+      bloon.layer -= 1;
+      bloon.layerHp = 1;
+      award(state, tower, 1);
+    }
+  }
+  if (bloon.layer !== previousLayer) effect(state, 'pop', bloon.x, bloon.y, bloon.layer === 0 ? 12 : 7, BLOON_COLORS[previousLayer], bloon.layer === 0 ? 0.32 : 0.18);
+}
+
+function fire(state, tower, stats, target) {
+  const position = getTowerPosition(tower, state.time);
+  tower.angle = Math.atan2(target.y - position.y, target.x - position.x);
+  if (tower.type === 'ice' || tower.type === 'tack' || tower.type === 'fire') {
+    const nearby = state.bloons.filter((bloon) => bloon.layer > 0 && Math.hypot(bloon.x - tower.x, bloon.y - tower.y) <= stats.range);
+    if (tower.type === 'ice') {
+      effect(state, 'frost', tower.x, tower.y, stats.range, '#b9edff', 0.45);
+      for (const bloon of nearby) {
+        if (bloon.kind === 'frost') continue;
+        bloon.slowTime = Math.max(bloon.slowTime, stats.slowDuration);
+        bloon.slowFactor = Math.min(bloon.slowFactor || 1, stats.slowFactor);
+        hit(state, tower, bloon, stats.damage);
+      }
+    } else if (tower.type === 'fire') {
+      effect(state, 'fire', tower.x, tower.y, stats.range, '#f6a34f', 0.45);
+      shot(state, tower, target);
+      for (const bloon of nearby) {
+        hit(state, tower, bloon, stats.damage);
+        if (bloon.layer <= 0) continue;
+        if (!bloon.burnTime || stats.burnDps >= (bloon.burnDps || 0)) {
+          bloon.burnDps = stats.burnDps;
+          bloon.burnSourceId = tower.id;
+        }
+        bloon.burnTime = Math.max(bloon.burnTime || 0, stats.burnDuration);
+      }
+    } else {
+      for (let index = 0; index < 8; index += 1) {
+        const angle = index * Math.PI / 4;
+        shot(state, tower, { x: tower.x + Math.cos(angle) * stats.range, y: tower.y + Math.sin(angle) * stats.range });
+      }
+      nearby.forEach((bloon) => hit(state, tower, bloon, stats.damage));
+    }
+  } else if (tower.type === 'bomb') {
+    shot(state, tower, target);
+    effect(state, 'blast', target.x, target.y, stats.splash, '#ffd18c', 0.4);
+    for (const bloon of state.bloons) {
+      if (bloon.layer > 0 && Math.hypot(bloon.x - target.x, bloon.y - target.y) <= stats.splash) hit(state, tower, bloon, stats.damage);
+    }
+  } else {
+    shot(state, tower, target);
+    hit(state, tower, target, stats.damage);
+  }
+}
+
+function tick(state, dt) {
+  state.time += dt;
+  for (const item of state.shots) item.ttl -= dt;
+  for (const item of state.effects) item.ttl -= dt;
+  state.shots = state.shots.filter((item) => item.ttl > 0);
+  state.effects = state.effects.filter((item) => item.ttl > 0);
+  if (state.status !== 'running') return;
+
+  const info = state.wave;
+  const route = mapGeometry.get(state.mapId);
+  state.wave.elapsed += dt;
+  const pending = state.wave.pendingChildren ||= [];
+  spawnPendingChildren(state);
+  while (pending.length === 0 && state.bloons.length < MAX_BLOONS && state.wave.spawned < state.wave.total && state.wave.elapsed >= state.wave.nextSpawn) {
+    spawnBloon(state);
+    state.wave.nextSpawn += info.interval;
+  }
+
+  for (const bloon of state.bloons) {
+    if (bloon.burnTime > 0) {
+      const duration = Math.min(dt, bloon.burnTime);
+      bloon.burnTime = Math.max(0, bloon.burnTime - dt);
+      hit(state, state.towers.find((tower) => tower.id === bloon.burnSourceId), bloon, duration * (bloon.burnDps || 0), 'fire');
+    }
+    if (bloon.layer <= 0) continue;
+    const slowing = bloon.slowTime > 0 ? bloon.slowFactor || 0.55 : 1;
+    bloon.slowTime = Math.max(0, bloon.slowTime - dt);
+    if (!bloon.slowTime) bloon.slowFactor = 1;
+    const speed = bloon.kind === 'blimp' ? 44 : bloon.kind === 'ceramic' && bloon.shellHp > 0 ? 88 : SPEEDS[bloon.layer];
+    bloon.distance += speed * info.speedScale * slowing * dt;
+    Object.assign(bloon, pointAt(bloon.distance, route));
+    if (bloon.distance >= route.length) {
+      const shellPenalty = bloon.shellHp > 0 ? ({ bronze: 2, ceramic: 3, blimp: 25 }[bloon.kind] || 0) : 0;
+      state.lives = Math.max(0, state.lives - bloon.layer - shellPenalty);
+      bloon.layer = 0;
+      const exit = route.path.at(-1);
+      effect(state, 'leak', Math.max(14, Math.min(WIDTH - 14, exit[0])), Math.max(14, Math.min(HEIGHT - 14, exit[1])), 22, '#f37978', 0.5);
+    }
+  }
+
+  if (state.lives <= 0) {
+    state.status = 'lost';
+    state.bloons = [];
+    state.wave.remaining = 0;
+    state.checkpoint = null;
+    return;
+  }
+
+  for (const tower of state.towers) {
+    tower.cooldown = Math.max(0, tower.cooldown - dt);
+    if (tower.cooldown > 0) continue;
+    const stats = getTowerStats(tower);
+    const position = getTowerPosition(tower, state.time);
+    let target = null;
+    for (const bloon of state.bloons) {
+      if (bloon.layer > 0 && (!target || bloon.distance > target.distance) && Math.hypot(bloon.x - position.x, bloon.y - position.y) <= stats.range) target = bloon;
+    }
+    if (target) {
+      fire(state, tower, stats, target);
+      tower.cooldown = stats.interval;
+    }
+  }
+
+  state.bloons = state.bloons.filter((bloon) => bloon.layer > 0);
+  spawnPendingChildren(state);
+  state.wave.remaining = Math.max(0, state.wave.total - state.wave.spawned) + state.bloons.length + pending.length;
+  if (state.wave.remaining === 0) {
+    state.cash = Math.min(Number.MAX_SAFE_INTEGER, state.cash + info.bonus);
+    state.status = 'ready';
+    state.checkpoint = null;
+    for (const tower of state.towers) tower.cooldown = 0;
+  }
+}
+
+/** Invalid deltas are no-ops; bounded substeps prevent tunneling after a slow frame. */
+export function step(state, dt) {
+  if (!Number.isFinite(dt) || dt <= 0) return;
+  let remaining = Math.min(dt, 5);
+  while (remaining > 0) {
+    const slice = Math.min(remaining, 1 / 60);
+    tick(state, slice);
+    remaining -= slice;
+  }
+}
+
+function checkpointData(state) {
+  return {
+    version: 3, mapId: state.mapId, cash: state.cash, lives: state.lives, round: state.round,
+    status: state.status, pops: state.pops, time: state.time,
+    towers: state.towers.map(({ id, type, x, y, level, angle, pops, invested }) => ({ id, type, x, y, level, angle, pops, invested })),
+  };
+}
+
+/** Save only wave boundaries; a reload during a wave retries that wave. */
+export function serializeGame(state) {
+  const data = state.status === 'running' ? state.checkpoint : checkpointData(state);
+  return data ? JSON.parse(JSON.stringify(data)) : null;
+}
+
+const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
+const LEGACY_COSTS = {
+  dart: [180, 200, 360, 650], tack: [300, 240, 420, 780],
+  ice: [380, 240, 440, 860], bomb: [520, 340, 560, 1050],
+  super: [1500, 900, 1500, 2700],
+};
+
+/** Reject corrupted or incompatible storage without partially restoring it. */
+export function restoreGame(input) {
+  try {
+    const data = typeof input === 'string' ? JSON.parse(input) : input;
+    if (!data || typeof data !== 'object' || ![1, 2, 3].includes(data.version) || !['ready', 'won', 'lost'].includes(data.status)) return null;
+    const legacy = data.version === 1;
+    if (!legacy && (typeof data.mapId !== 'string' || !Object.hasOwn(MAPS, data.mapId))) return null;
+    if (data.version === 2 && !getHistoricalMapV2(data.mapId)) return null;
+    const cashLimit = legacy ? 1e9 : data.version === 2 ? 1e12 : Number.MAX_SAFE_INTEGER;
+    const roundLimit = data.version < 3 ? 30 : Number.MAX_SAFE_INTEGER;
+    const countLimit = data.version < 3 ? 1e9 : Number.MAX_SAFE_INTEGER;
+    if (!integer(data.cash, 0, cashLimit) || !integer(data.lives, 0, 100) || !integer(data.round, 0, roundLimit) || !integer(data.pops, 0, countLimit)) return null;
+    if (!Number.isFinite(data.time) || data.time < 0 || data.time > (data.version < 3 ? 1e9 : Number.MAX_SAFE_INTEGER)) return null;
+    if (!Array.isArray(data.towers) || data.towers.length > (data.version < 3 ? 200 : 512)) return null;
+    if ((data.status === 'lost') !== (data.lives === 0)) return null;
+    if (data.status === 'won' && data.round !== 30) return null;
+    if (data.version < 3 && data.status === 'ready' && data.round >= 30) return null;
+    const state = createGame(legacy ? DEFAULT_MAP_ID : data.mapId);
+    const ids = new Set();
+    for (const saved of data.towers) {
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved) || typeof saved.type !== 'string' || !Object.hasOwn(TOWERS, saved.type) || !integer(saved.level, 0, MAX_LEVEL)) return null;
+      if (legacy && !Object.hasOwn(LEGACY_COSTS, saved.type)) return null;
+      if (data.version === 2 && !Object.hasOwn(HISTORICAL_COSTS_V2, saved.type)) return null;
+      if (!integer(saved.id, 1, countLimit) || ids.has(saved.id) || !integer(saved.pops, 0, data.pops) || !Number.isFinite(saved.angle)) return null;
+      if (!positionCheck(state.towers, saved.x, saved.y, state.mapId, data.version).ok) return null;
+      const costs = legacy ? LEGACY_COSTS[saved.type] : data.version === 2 ? HISTORICAL_COSTS_V2[saved.type] : [TOWERS[saved.type].cost, ...TOWERS[saved.type].upgrades.map((upgrade) => upgrade.cost)];
+      const expectedCost = costs.slice(0, saved.level + 1).reduce((sum, cost) => sum + cost, 0);
+      if (saved.invested !== expectedCost) return null;
+      state.towers.push({ id: saved.id, type: saved.type, x: saved.x, y: saved.y, level: saved.level, angle: saved.angle, pops: saved.pops, invested: expectedCost, cooldown: 0 });
+      ids.add(saved.id);
+    }
+    if (state.towers.reduce((sum, tower) => sum + tower.pops, 0) > data.pops) return null;
+    const highestId = Math.max(0, ...ids);
+    Object.assign(state, { cash: data.cash, lives: data.lives, round: data.round, status: data.status === 'won' ? 'ready' : data.status, pops: data.pops, time: data.time, nextId: highestId < Number.MAX_SAFE_INTEGER ? highestId + 1 : 1 });
+    if (highestId === Number.MAX_SAFE_INTEGER) state.idsWrapped = true;
+    if (data.version < 3) {
+      // Validate the entire historical save before deciding which placements are
+      // affected by new routes. Corrupt saves must never turn into refund credit.
+      const retained = [];
+      state.refundedTowers = 0;
+      state.refundedCoins = 0;
+      for (const tower of state.towers) {
+        if (!legacy && positionCheck(retained, tower.x, tower.y, state.mapId).ok) {
+          retained.push(tower);
+        } else {
+          state.refundedTowers += 1;
+          state.refundedCoins += tower.invested;
+        }
+      }
+      state.cash += state.refundedCoins;
+      state.towers = retained;
+      state.migrated = true;
+    }
+    return state;
+  } catch {
+    return null;
+  }
+}
