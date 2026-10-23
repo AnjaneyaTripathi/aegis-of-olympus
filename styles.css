@@ -727,6 +727,10 @@ h1 span {
 .threat-blimp { background:#e7e5f2; color:#6e628e; }
 .threat-blimp .threat-mark { width:12px; height:12px; }
 .threat-fortified { background:#ece3ef; color:#845e93; }
+.threat-harpy { background:#f3e2d8; color:#985737; }
+.threat-harpy .threat-mark { clip-path:polygon(0 0,40% 25%,50% 0,60% 25%,100% 0,85% 65%,50% 100%,15% 65%); }
+.threat-titan { background:#e4e1ec; color:#5c4b74; }
+.threat-titan .threat-mark { width:12px; height:13px; border-radius:2px; }
 
 .enemy-guide {
   display:grid;
@@ -1064,9 +1068,21 @@ h1 span {
 }
 
 .level-badge {
-  font-size:8px;
-  letter-spacing:1px;
+  font-size:9px;
+  white-space:nowrap;
+  margin-left:8px;
   color:#789064;
+}
+
+.inspector .divine-powers {
+  color:#596f4b;
+  font-size:9px;
+  margin:-4px 0 10px;
+}
+
+.inspector .upgrade-description {
+  font-size:9px;
+  margin-top:6px;
 }
 
 .selected-stats {
@@ -1783,16 +1799,19 @@ kbd {
     border-radius:13px;
   }
   .game-hud {
-    height:65px;
+    height:auto;
+    min-height:65px;
+    flex-wrap:wrap;
     padding:13px 12px;
-    gap:24px;
+    gap:10px 20px;
   }
   .stat+.stat:before {
-    left:-12px;
+    left:-10px;
     height:25px;
   }
   .stat {
     gap:7px;
+    flex-shrink:0;
   }
   .stat-icon {
     height:27px;
@@ -1804,6 +1823,7 @@ kbd {
   }
   .stat strong {
     font-size:17px;
+    white-space:nowrap;
   }
   .stat-total {
     font-size:9px;

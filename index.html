@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f7f6ef" />
-    <meta name="description" content="Command seven Greek gods against cursed spirits and animated armor. Hold five winding maps through ever-harder waves in Aegis of Olympus, a free browser tower defense game." />
+    <meta name="description" content="Command eight Greek gods against cursed spirits and animated armor. Hold five winding maps through ever-harder waves in Aegis of Olympus, a free browser tower defense game." />
     <title>Aegis of Olympus — Mythic Tower Defense</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2717%27%20fill%3D%27%23315b46%27%2F%3E%3Cpath%20d%3D%27m32%208%2019%207v17c0%2012-19%2024-19%2024S13%2044%2013%2032V15Z%27%20fill%3D%27%23ecd697%27%2F%3E%3Cpath%20d%3D%27m35%2017-13%2018h10l-3%2015%2014-22H33Z%27%20fill%3D%27%23315b46%27%2F%3E%3C%2Fsvg%3E" />
     <link rel="stylesheet" href="./styles.css" />
@@ -47,7 +47,7 @@
 
       <main>
         <div class="game-heading">
-          <div><p class="eyebrow">SEVEN GODS. ONE LAST LINE.</p><h1>Defend the <span>meadow.</span></h1></div>
+          <div><p class="eyebrow">EIGHT GODS. ONE LAST LINE.</p><h1>Defend the <span>meadow.</span></h1></div>
           <button id="map-button" class="map-tag" aria-label="Change map. Current map: Meadow Loop" aria-haspopup="dialog"><span class="status-dot"></span><span id="map-name">Meadow Loop</span><span class="tag-divider">/</span><span class="muted">Change map</span><svg class="icon"><use href="#i-arrow"/></svg></button>
         </div>
 
@@ -61,7 +61,7 @@
             </div>
 
             <div class="board-wrap">
-              <canvas id="board" width="900" height="600" tabindex="0" role="application" aria-label="Meadow battlefield. Choose a god with keys 1 to 7, then click open ground to place. Use arrow keys and Enter for keyboard placement." aria-describedby="board-description">Your browser needs Canvas support to play Aegis of Olympus.</canvas>
+              <canvas id="board" width="900" height="600" tabindex="0" role="application" aria-label="Meadow battlefield. Choose a god with keys 1 to 8, then click open ground to place. Use arrow keys and Enter for keyboard placement." aria-describedby="board-description">Your browser needs Canvas support to play Aegis of Olympus.</canvas>
               <p id="board-description" class="sr-only">Cursed spirits and animated armor follow the path from the entrance arrow to the exit gate. Place towers on open ground beside the path. Arrows move your placement cursor; Enter places or selects a tower; Escape cancels. Selecting a tower opens its upgrades beside the board. Hermes flies around a ground shrine; select either his shrine or Hermes to upgrade him.</p>
               <div id="placement-banner" class="placement-banner" hidden><span id="placement-text"></span><button id="cancel-placement" aria-label="Cancel tower placement"><svg class="icon"><use href="#i-close"/></svg></button></div>
               <div id="intro-hint" class="intro-hint"><span class="hint-icon"><svg class="icon"><use href="#i-target"/></svg></span><div><strong>Every legend starts somewhere.</strong><span>Pick a god, then find some open ground.</span></div><span class="hint-arrow">↗</span></div>
@@ -85,7 +85,7 @@
 
           <aside class="sidebar" aria-label="Greek gods and upgrades">
             <section class="shop-panel">
-              <div class="panel-title"><h2>Call on Olympus</h2><span class="small-tag">7 GODS</span></div>
+              <div class="panel-title"><h2>Call on Olympus</h2><span class="small-tag">8 GODS</span></div>
               <p class="panel-description">A little divine intervention goes a long way.</p>
               <div id="tower-shop" class="tower-shop"></div>
               <div class="shop-note"><svg class="icon"><use href="#i-target"/></svg><span>Choose a god. Find their sweet spot.</span></div>
@@ -95,25 +95,29 @@
           </aside>
         </div>
 
-        <footer class="game-footer"><span><svg class="icon"><use href="#i-leaf"/></svg><span>A small defense. An endless legend.</span></span><span class="keyboard-hints"><kbd>1</kbd>–<kbd>7</kbd> gods<span>·</span><kbd>space</kbd> play / pause<span>·</span><kbd>esc</kbd> cancel</span><span id="save-status">Each map saves your defense</span></footer>
+        <footer class="game-footer"><span><svg class="icon"><use href="#i-leaf"/></svg><span>A small defense. An endless legend.</span></span><span class="keyboard-hints"><kbd>1</kbd>–<kbd>8</kbd> gods<span>·</span><kbd>space</kbd> play / pause<span>·</span><kbd>esc</kbd> cancel</span><span id="save-status">Each map saves your defense</span></footer>
       </main>
       <noscript><div class="noscript">Aegis of Olympus needs JavaScript to run. Enable JavaScript, then reload this page.</div></noscript>
     </div>
 
     <dialog id="help-dialog" class="modal">
       <button class="modal-close icon-button" data-close aria-label="Close instructions"><svg class="icon"><use href="#i-close"/></svg></button>
-      <span class="modal-eyebrow">WELCOME TO OLYMPUS</span><h2>The gods stand guard.<br/>The curse marches on.</h2><p>Seven Greek gods. Five winding maps. Endless waves. Keep cursed spirits from reaching the gate as their numbers, speed, and strength grow. Frostfall Pass and Moonlit Garden bring fiercer enemies.</p>
-      <ol class="how-to"><li><span>01</span><div><strong>Summon your defenders</strong><p>Choose a god, then click open ground beside the path. The circle shows its reach.</p></div></li><li><span>02</span><div><strong>Hold the line</strong><p>Send a wave. Your gods attack automatically. Breaking curse layers and armor earns coins and Renown.</p></div></li><li><span>03</span><div><strong>Grow your defense</strong><p>Select a placed god to upgrade them or sell for 70% of their investment. Mix divine powers to counter different enemies.</p></div></li></ol>
+      <span class="modal-eyebrow">WELCOME TO OLYMPUS</span><h2>The gods stand guard.<br/>The curse marches on.</h2><p>Eight Greek gods. Five winding maps. Endless waves. Keep cursed spirits from reaching the gate as their numbers, speed, and strength grow. Frostfall Pass and Moonlit Garden bring fiercer enemies.</p>
+      <ol class="how-to"><li><span>01</span><div><strong>Summon your defenders</strong><p>Choose a god, then click open ground beside the path. The circle shows its reach.</p></div></li><li><span>02</span><div><strong>Hold the line</strong><p>Send a wave. Your gods attack automatically. Breaking curse layers and armor earns coins and Renown.</p></div></li><li><span>03</span><div><strong>Grow your defense</strong><p>Select a placed god for five upgrade tiers, or recall them for 70% of their investment. Mix divine powers to counter different enemies.</p></div></li></ol>
       <div class="help-tip"><strong>Break the curse.</strong> Shades glow red, blue, green, gold, pink, dark, or violet. Stronger shades carry more curse layers; their glow changes as you weaken them. Later waves also strengthen each layer.</div>
       <div class="help-tip"><strong>Take to the skies.</strong> Hermes circles his shrine and fires from the air. Place his shrine near several bends, then select Hermes or his shrine to upgrade him.</div>
+      <div class="help-tip"><strong>Bring the late-game powers.</strong> Save 6,000 coins to summon Hades: his soul-fire blasts melt bronze and deal triple damage to giants, including Trojan Constructs and Obsidian Titans. Every god has five upgrades. The last two bring powerful volleys, wider blasts, or stronger crowd control.</div>
       <div class="enemy-guide" aria-label="Cursed enemy guide">
-        <div><span class="threat-chip threat-bronze"><span class="threat-mark" aria-hidden="true"></span>Bronze Sentinels</span><p>Only Hephaestus’s bombs or Hestia’s fire can break bronze plates. Destroy the armor to expose the Shade within.</p></div>
+        <div><span class="threat-chip threat-bronze"><span class="threat-mark" aria-hidden="true"></span>Bronze Sentinels</span><p>Hephaestus’s bombs, Hestia’s flames, and Hades’s soul-fire can break bronze plates. Destroy the armor to expose the Shade within.</p></div>
         <div><span class="threat-chip threat-frost"><span class="threat-mark" aria-hidden="true"></span>Northwind Wraiths</span><p>Immune to Poseidon’s attacks and slowing tides. Bring arrows, blades, lightning, bombs, or fire.</p></div>
         <div><span class="threat-chip threat-ceramic"><span class="threat-mark" aria-hidden="true"></span>Amphora Knights</span><p>Clay armor takes repeated hits from any god. Elite knights hide bronze armor beneath the clay.</p></div>
         <div><span class="threat-chip threat-blimp"><span class="threat-mark" aria-hidden="true"></span>Trojan Constructs</span><p>These possessed siege horses release two Amphora Knights when their last armor stage breaks. Keep defenders farther along the route.</p></div>
+        <div><span class="threat-chip threat-harpy"><span class="threat-mark" aria-hidden="true"></span>Ashwing Harpies · 65+</span><p>Fast raiders hide bronze beneath clay. Tides can slow them by at most 45%. Spread fire and forge bombs along the route.</p></div>
+        <div><span class="threat-chip threat-titan"><span class="threat-mark" aria-hidden="true"></span>Obsidian Titans · 75+</span><p>Massive giants resist slowing beyond 20% and release two Trojan Constructs after their final plate breaks. Hades and upgraded Hephaestus deal bonus damage.</p></div>
       </div>
+      <div class="help-tip"><strong>The siege escalates after wave 60.</strong> From wave 61, enemies gain health and speed faster, waves grow larger, and heavier enemies become more common. Cover the whole route: slowing a crowd cannot stop the new raiders and giants in their tracks.</div>
       <div class="help-tip"><strong>Armor comes in stages.</strong> Small shield marks show the remaining stages. Each stage must break before the next can take damage. Bronze still needs bombs or fire, even when it is hidden beneath clay.</div>
-      <p class="help-keyboard">Keyboard: <kbd>1</kbd>–<kbd>7</kbd> select · arrows move · <kbd>enter</kbd> place · <kbd>space</kbd> play/pause · <kbd>F</kbd> speed · <kbd>M</kbd> sound</p>
+      <p class="help-keyboard">Keyboard: <kbd>1</kbd>–<kbd>8</kbd> select · arrows move · <kbd>enter</kbd> place · <kbd>space</kbd> play/pause · <kbd>F</kbd> speed · <kbd>M</kbd> sound</p>
       <button class="primary-button full-width" data-close>Stand with Olympus.<svg class="icon"><use href="#i-arrow"/></svg></button>
     </dialog>
 

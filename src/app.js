@@ -11,8 +11,8 @@ const previousSaveKey = (mapId) => `pop-patrol:checkpoint:v2:${mapId}`;
 const sessionCheckpoints = new Map();
 const SOUND_KEY = 'pop-patrol:sound';
 const towerTypes = Object.keys(TOWERS);
-const shortDescriptions = { dart: 'Sun arrows · steady aim', tack: 'Spinning blades · area attack', ice: 'Tidal waves · slows crowds', bomb: 'Forge bombs · breaks armor', super: 'Lightning · rapid strikes', plane: 'Winged flight · sky patrol', fire: 'Sacred fire · melts armor' };
-const artBackgrounds = { dart: '#f5ead5', tack: '#f4e0dc', ice: '#e0efec', bomb: '#e7e5ec', super: '#e7e8f4', plane: '#f2e4d6', fire: '#f8e5d9' };
+const shortDescriptions = { dart: 'Sun arrows · steady aim', tack: 'Spinning blades · area attack', ice: 'Tidal waves · slows crowds', bomb: 'Forge bombs · breaks armor', super: 'Lightning · rapid strikes', plane: 'Winged flight · sky patrol', fire: 'Sacred fire · melts armor', hades: 'Soul fire · siege breaker' };
+const artBackgrounds = { dart: '#f5ead5', tack: '#f4e0dc', ice: '#e0efec', bomb: '#e7e5ec', super: '#e7e8f4', plane: '#f2e4d6', fire: '#f8e5d9', hades: '#e9e0f4' };
 const placeNames = { meadow: 'meadow', creek: 'creek', dunes: 'dunes', frost: 'pass', dusk: 'garden' };
 const board = $('#board');
 const ctx = board.getContext('2d');
@@ -181,7 +181,7 @@ function updateMapHeading() {
   $('#map-button').setAttribute('aria-label', `Change map. Current map: ${map.name}`);
   $('h1').innerHTML = `Defend the <span>${placeNames[map.id]}.</span>`;
   $('.game-card').setAttribute('aria-label', `${map.name} defense game`);
-  board.setAttribute('aria-label', `${map.name} battlefield. Choose a god with keys 1 to 7, then click open ground to place. Use arrow keys and Enter for keyboard placement.`);
+  board.setAttribute('aria-label', `${map.name} battlefield. Choose a god with keys 1 to ${towerTypes.length}, then click open ground to place. Use arrow keys and Enter for keyboard placement.`);
 }
 
 function showMaps() {
@@ -306,7 +306,13 @@ function updateInspector() {
       const base = TOWERS[tower.type];
       const stats = getTowerStats(tower);
       const upgrade = base.upgrades[tower.level];
-      $('#inspector').innerHTML = `<div class="selected-heading"><h3>${base.name} on guard</h3><span class="level-badge">${'★'.repeat(tower.level)}${'☆'.repeat(3 - tower.level)}</span></div><p>${base.description}</p><div class="selected-stats"><span><strong>${stats.range}</strong>range</span><span><strong>${stats.damage}</strong>damage</span><span><strong id="tower-pops">${number.format(tower.pops)}</strong>renown</span></div>${upgrade ? `<button id="upgrade-button" class="upgrade-button">${icon('up')}<span><strong>${upgrade.name}</strong><small>Upgrade level ${tower.level + 1}</small></span><b>${number.format(upgrade.cost)} coins</b></button><p class="upgrade-description" style="font-size:9px;margin-top:6px">${upgrade.description}</p>` : '<div class="max-level">✦ Fully upgraded. Fully committed.</div>'}<button id="sell-button" class="sell-button">Recall god for ${number.format(Math.floor(tower.invested * 7 / 10))} coins</button>`;
+      const powers = [];
+      if (stats.targets > 1) powers.push(`${stats.targets} enemies per volley`);
+      if (stats.splash) powers.push(`${stats.splash} blast radius`);
+      if (stats.bossDamage > 1) powers.push(`${stats.bossDamage}× damage vs giants`);
+      if (stats.burnDps) powers.push(`${stats.burnDps} burn damage / sec`);
+      if (stats.slowFactor < 1) powers.push(`${Math.round((1 - stats.slowFactor) * 100)}% slow`);
+      $('#inspector').innerHTML = `<div class="selected-heading"><h3>${base.name} on guard</h3><span class="level-badge">Tier ${tower.level} / ${base.upgrades.length}</span></div><p>${tower.level ? base.upgrades[tower.level - 1].description : base.description}</p><div class="selected-stats"><span><strong>${stats.range}</strong>range</span><span><strong>${stats.damage}</strong>damage</span><span><strong id="tower-pops">${number.format(tower.pops)}</strong>renown</span></div>${powers.length ? `<p class="divine-powers">${powers.join(' · ')}</p>` : ''}${upgrade ? `<button id="upgrade-button" class="upgrade-button">${icon('up')}<span><strong>${upgrade.name}</strong><small>Upgrade to tier ${tower.level + 1}</small></span><b>${number.format(upgrade.cost)} coins</b></button><p class="upgrade-description">${upgrade.description}</p>` : '<div class="max-level">✦ Fully upgraded. Fully committed.</div>'}<button id="sell-button" class="sell-button">Recall god for ${number.format(Math.floor(tower.invested * 7 / 10))} coins</button>`;
       $('#upgrade-button')?.addEventListener('click', () => {
         const result = upgradeTower(game, selectedId);
         if (result.ok) { unlockAudio(); tone('upgrade'); save(); autoDelay = 3; updateUi(); $('#upgrade-button')?.focus({ preventScroll: true }); }
@@ -342,7 +348,10 @@ function updateForecast() {
   const threats = wave.threats || [];
   $('#forecast-label').textContent = game.status === 'running' ? 'ON THE PATH' : 'NEXT WAVE';
   $('#forecast-types').innerHTML = threats.length ? threats.map(({ kind, name, hint }) => `<span class="threat-chip threat-${kind}" title="${hint}"><span class="threat-mark" aria-hidden="true"></span>${name}</span>`).join('') : '<span class="forecast-normal">Restless Shades approach.</span>';
-  $('#forecast-hint').textContent = threats.length ? threats.map(({ hint }) => hint).join(' · ') : 'Waves continue endlessly, growing tougher as you go.';
+  const hints = round > 60
+    ? [wave.description, ...threats.filter(({ kind }) => kind === 'harpy' || kind === 'titan').map(({ hint }) => hint)]
+    : threats.map(({ hint }) => hint);
+  $('#forecast-hint').textContent = hints.length ? hints.join(' · ') : 'Waves continue endlessly, growing tougher as you go.';
   $('#wave-intel').hidden = game.status === 'lost';
 }
 

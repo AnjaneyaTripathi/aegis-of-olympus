@@ -13,7 +13,7 @@ test('waves continue after 30 with finite and increasing long-term difficulty', 
     for (const field of ['total', 'interval', 'bonus', 'healthScale', 'speedScale']) {
       assert.ok(Number.isFinite(info[field]) && info[field] > 0, `${field} remains finite and positive`);
     }
-    assert.ok(info.total <= 420, 'endless difficulty must retain a bounded spawn budget');
+    assert.ok(info.total <= (info.round <= 60 ? 420 : 2400), 'endless difficulty must retain a bounded spawn budget');
     if (index) {
       assert.ok(info.healthScale > waves[index - 1].healthScale);
       assert.ok(info.speedScale > waves[index - 1].speedScale);
@@ -102,7 +102,7 @@ test('ceramic shells absorb damage before layers and do not reward partial shell
 
 test('a destroyed blimp splits into live ceramics and each shell reward is paid once', () => {
   const { state, target, tower } = attackFixture('bomb', { kind: 'blimp', shellHp: 5, maxShellHp: 5 });
-  state.cash = TOWERS.bomb.upgrades.reduce((sum, item) => sum + item.cost, 0);
+  state.cash = TOWERS.bomb.upgrades.slice(0, 3).reduce((sum, item) => sum + item.cost, 0);
   for (let level = 0; level < 3; level++) assert.equal(upgradeTower(state, tower.id).ok, true);
   assert.equal(getTowerStats(tower).damage, 5);
   const cash = state.cash;

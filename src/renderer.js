@@ -298,7 +298,7 @@ function laurel(ctx, color = '#e3bb51') {
   }
 }
 
-function flame(ctx, x, y, size = 1, time = 0, color = '#ee8347') {
+function flame(ctx, x, y, size = 1, time = 0, color = '#ee8347', core = '#ffe4a0') {
   ctx.save(); ctx.translate(x, y); ctx.scale(size, size);
   const flicker = Math.sin(time * 6 + x) * 1.4;
   ctx.beginPath(); ctx.moveTo(0, -15 - flicker);
@@ -306,7 +306,7 @@ function flame(ctx, x, y, size = 1, time = 0, color = '#ee8347') {
   ctx.bezierCurveTo(-10, -4, -4, -6, -3, -10); ctx.bezierCurveTo(-2, -5, 1, -6, 0, -15 - flicker);
   ctx.fillStyle = color; ctx.fill();
   ctx.beginPath(); ctx.moveTo(0, -7); ctx.bezierCurveTo(4, -1, 5, 3, 1, 5); ctx.bezierCurveTo(-4, 6, -5, 1, 0, -7);
-  ctx.fillStyle = '#ffe4a0'; ctx.fill(); ctx.restore();
+  ctx.fillStyle = core; ctx.fill(); ctx.restore();
 }
 
 function wing(ctx, x, y, scale = 1, flip = 1, flap = 0) {
@@ -401,6 +401,25 @@ function hestia(ctx, time = 0) {
   ellipse(ctx, -12, 9, 3, 3, '#e7b38c'); ellipse(ctx, 12, 9, 3, 3, '#e7b38c');
 }
 
+function hades(ctx, time = 0) {
+  circle(ctx, 0, -11, 18, '#a48ccb22');
+  polygon(ctx, [[-10, -7], [-18, 17], [-7, 16], [0, 23], [13, 18], [11, -7]], '#564b72', '#433f5a', 1.2);
+  robe(ctx, '#71628a', '#b4a5c8', '#cbb39a');
+  polygon(ctx, [[-8, -1], [-3, -1], [10, 17], [4, 20]], '#a794bd');
+  face(ctx, { hair: '#494553', beard: true, skin: '#cbb39a' });
+  polygon(ctx, [[-10, -20], [-12, -29], [-6, -25], [-1, -32], [4, -25], [10, -29], [9, -20]], '#645875', '#433c56', 1.1);
+  line(ctx, [[-8, -21], [7, -21]], '#beadcb', 1.5);
+  polygon(ctx, [[-1, -28], [1.5, -24], [-1, -21], [-3.5, -24]], '#8ed6c5', '#d1e9d3', .6);
+  line(ctx, [[20, 20], [20, -15]], '#76687d', 2.6);
+  line(ctx, [[15, -26], [15, -18], [20, -14], [25, -18], [25, -26]], '#a799b3', 2.4);
+  for (const x of [15, 25]) polygon(ctx, [[x, -31], [x - 2.4, -25], [x, -22], [x + 2.4, -25]], '#83749c', '#bcaecb', .6);
+  roundRect(ctx, 18.5, 4, 3, 5, .8, '#c5b593'); ellipse(ctx, 17, 3, 3.2, 3.1, '#cbb39a');
+  ellipse(ctx, -15, 5, 4.2, 2.6, '#cbb39a');
+  circle(ctx, -17, -1, 10, '#8bdaca22');
+  flame(ctx, -17, 0, .64, time, '#9c83cb', '#b9efdf');
+  circle(ctx, -22, -13 + Math.sin(time * 2), 1, '#a8e3d1');
+}
+
 function hermes(ctx, time = 0) {
   const flap = Math.sin(time * 6) * .08;
   polygon(ctx, [[-7, -4], [-27, -13], [-22, -2], [-28, 5], [-9, 5]], '#cc8c66', '#ab7457', 1);
@@ -415,15 +434,44 @@ function hermes(ctx, time = 0) {
   ctx.beginPath(); ctx.arc(22, 2, 3, 0, Math.PI * 1.5); ctx.strokeStyle = '#d8bb6a'; ctx.lineWidth = 1.6; ctx.stroke();
 }
 
+function upgradePips(ctx, level, y = 26, scale = 1) {
+  const count = Math.max(0, Math.min(5, Math.floor(level || 0)));
+  for (let i = 0; i < count; i += 1) {
+    const x = (i - (count - 1) / 2) * 5.5 * scale;
+    circle(ctx, x, y, 2.05 * scale, count === 5 ? '#fce3a0' : '#f8d36c', '#ae8a4b', .8 * scale);
+  }
+}
+
+function ascension(ctx, tower, time, airborne = false) {
+  if (tower.level < 4) return;
+  const y = airborne ? 4 : 17;
+  ellipse(ctx, 0, y, airborne ? 29 : 22, airborne ? 15 : 9, '#f9d88a13', '#e1c37c70', 1);
+  if (!airborne) {
+    for (const side of [-1, 1]) {
+      line(ctx, [[side * 15, 21], [side * 21, 13]], '#bba26099', .9);
+      for (let i = 0; i < 3; i += 1) ellipse(ctx, side * (16 + i * 2), 19 - i * 2.5, 2.7, 1.2, '#edd391ad', null, 1, side * -.7);
+    }
+  }
+  if (tower.level >= 5) {
+    if (!airborne) circle(ctx, 0, -11, 19, null, '#f5d99862', 1);
+    ctx.save(); ctx.globalAlpha *= .65 + Math.sin(time * 1.8) * .12;
+    for (const [x, sy] of [[-23, -12], [23, airborne ? 9 : -16]]) {
+      polygon(ctx, [[x, sy - 3], [x + 1.2, sy - 1], [x + 3, sy], [x + 1.2, sy + 1], [x, sy + 3], [x - 1.2, sy + 1], [x - 3, sy], [x - 1.2, sy - 1]], '#ffe9ac');
+    }
+    ctx.restore();
+  }
+}
+
 function airstrip(ctx, tower) {
   ctx.save(); ctx.translate(tower.x, tower.y);
   ellipse(ctx, 2, 7, 17, 8, '#395f3a25');
+  if (tower.level >= 4) ellipse(ctx, 0, 0, 18, 11, '#f8dc9714', '#e5cb8b9c', 1);
   ellipse(ctx, 0, 3, 16, 10, '#c8b98e', '#a89b77', 1);
   ellipse(ctx, 0, 0, 16, 9, '#eee5c9', '#bfb18b', 1);
   ellipse(ctx, 0, -1, 12, 6, '#d9cda6');
   wing(ctx, -2, 0, .37, 1, -.15); wing(ctx, 2, 0, .37, -1, .15);
   line(ctx, [[0, -7], [0, 5]], '#b49455', 1.5); circle(ctx, 0, -7, 2, '#ddbd70');
-  if (tower.level > 0) for (let i = 0; i < tower.level; i += 1) circle(ctx, (i - (tower.level - 1) / 2) * 5, 14, 2, '#f8d36c', '#b98f41', .7);
+  upgradePips(ctx, tower.level, 14, .76);
   ctx.restore();
 }
 
@@ -437,7 +485,7 @@ function drawAircraft(ctx, tower, time) {
   }
   ellipse(ctx, position.x + 7, position.y + 13, 15, 6, '#42593a1c', null, 1, position.angle);
   ctx.translate(position.x, position.y); ctx.rotate(position.angle); ctx.scale(TOWER_SCALE, TOWER_SCALE);
-  hermes(ctx, time); ctx.restore();
+  ascension(ctx, tower, time, true); hermes(ctx, time); ctx.restore();
 }
 
 function drawOrbit(ctx, tower, time, valid = true) {
@@ -454,16 +502,16 @@ function drawTower(ctx, tower, time = 0, scale = TOWER_SCALE) {
   ctx.save(); ctx.translate(tower.x || 0, tower.y || 0);
   ctx.scale(scale, scale);
   ellipse(ctx, 2, 20, 24, 9, '#395f3a2b');
+  ascension(ctx, tower, time, tower.type === 'plane');
   if (tower.type === 'tack') ares(ctx, time);
   else if (tower.type === 'ice') poseidon(ctx, time);
   else if (tower.type === 'bomb') hephaestus(ctx, tower.angle ?? -.65, time);
   else if (tower.type === 'plane') { ctx.rotate(-.15); hermes(ctx, time); }
   else if (tower.type === 'super') zeus(ctx, time);
   else if (tower.type === 'fire') hestia(ctx, time);
+  else if (tower.type === 'hades') hades(ctx, time);
   else apollo(ctx, time);
-  if (tower.level > 0) {
-    for (let i = 0; i < tower.level; i += 1) circle(ctx, (i - (tower.level - 1) / 2) * 7, 26, 2.6, '#f8d36c', '#b98f41', 1);
-  }
+  upgradePips(ctx, tower.level);
   ctx.restore();
 }
 
@@ -655,8 +703,123 @@ function trojanConstruct(ctx, enemy, time, path) {
   ctx.restore();
 }
 
+function ashwingHarpy(ctx, enemy, time) {
+  const flap = Math.sin(time * 7 + enemy.id * 1.3);
+  const material = activeArmor(enemy);
+  const damage = material ? 1 - Math.max(0, enemy.shellHp / (enemy.maxShellHp || enemy.shellHp)) : 1;
+  const plate = material === 'bronze' ? '#d0a965' : '#c28e77';
+  const trim = material === 'bronze' ? '#efd497' : '#e5bda0';
+  ctx.save(); ctx.translate(enemy.x, enemy.y + Math.sin(time * 3.8 + enemy.id) * 1.6);
+  ellipse(ctx, 2, 17, 11 + flap * .6, 3.5, '#4c574322');
+  ctx.scale(ENEMY_SCALE, ENEMY_SCALE);
+  curseAura(ctx, enemy, time, 19);
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.translate(side * 5, -4); ctx.rotate(side * (.08 + flap * .24)); ctx.scale(side, 1);
+    polygon(ctx, [[0, 1], [4, -8], [15, -17], [12, -7], [19, -11], [14, -1], [20, -3], [14, 7], [5, 8], [0, 4]], '#81717e', '#5d5467', 1.1);
+    polygon(ctx, [[9, -8], [15, -17], [12, -7], [19, -11], [14, -1], [20, -3], [14, 6], [11, 5], [15, 0], [10, 0], [14, -6]], '#c48a75');
+    line(ctx, [[3, 3], [11, -5]], '#b39aa6', 1.1); line(ctx, [[5, 5], [13, 1]], '#b39aa6', 1.1);
+    ctx.restore();
+  }
+  polygon(ctx, [[-6, 7], [-8, 17], [-3, 13], [0, 19], [3, 13], [8, 17], [6, 7]], '#766477', '#574d61', .9);
+  for (const side of [-1, 1]) {
+    line(ctx, [[side * 4, 11], [side * 5, 17], [side * 9, 18]], '#b69b68', 1.8);
+    line(ctx, [[side * 5, 17], [side * 3, 19]], '#d5ba80', 1.3);
+  }
+  ellipse(ctx, 0, 2, 8.5, 11, '#998297', '#66566e', 1.1);
+  ellipse(ctx, 0, -11, 9, 10, '#6c5a70', '#50495b', 1);
+  ellipse(ctx, 0, -8.5, 6.9, 7.5, '#c8b09f');
+  polygon(ctx, [[-8, -14], [-9, -22], [-3, -18], [0, -24], [3, -18], [9, -22], [8, -14]], '#8d7182', '#62536c', .8);
+  line(ctx, [[-7, -20], [-4, -17]], '#d39c7f', 1.5); line(ctx, [[7, -20], [4, -17]], '#d39c7f', 1.5);
+  spiritEyes(ctx, 0, -9, .69, true);
+  line(ctx, [[-6, -12], [-2, -11]], '#675367', 1); line(ctx, [[6, -12], [2, -11]], '#675367', 1);
+  polygon(ctx, [[0, -6], [1.8, -3], [-1.8, -3]], '#d6b477');
+  if (material) {
+    polygon(ctx, [[-7, -1], [0, -3], [7, -1], [6, 8], [0, 12], [-6, 8]], plate, material === 'bronze' ? '#93744c' : '#956d5e', 1.1);
+    line(ctx, [[-5, 1], [0, 3], [5, 1]], trim, 1.3);
+    polygon(ctx, [[0, 3], [2, 6], [0, 9], [-2, 6]], '#cdb1e2');
+    for (const x of [-5, 5]) circle(ctx, x, 5, .8, trim);
+    if (damage > .4) line(ctx, [[3, -1], [1, 2], [4, 5]], '#85635c', 1);
+    if (damage > .7) line(ctx, [[-4, 5], [-1, 7], [-3, 10]], '#85635c', 1.1);
+  } else {
+    const color = SPIRIT_COLORS[Math.min(7, enemy.layer)] || COLORS.purple;
+    polygon(ctx, [[0, -1], [4, 4], [0, 10], [-4, 4]], color, '#c9b7dc', .7);
+  }
+  armorMarks(ctx, enemy, 25);
+  if (enemy.slowTime > 0) {
+    ctx.beginPath(); ctx.ellipse(0, 9, 13, 7, 0, .2, Math.PI * 1.8); ctx.strokeStyle = '#d7f6edb3'; ctx.lineWidth = 1.3; ctx.stroke();
+    circle(ctx, -11, 6, 1.3, '#ecfff1'); circle(ctx, 12, 11, 1, '#ecfff1');
+  }
+  if (enemy.burnTime > 0) { flame(ctx, -9, 6, .36, time + enemy.id); flame(ctx, 8, 7, .32, time + 1); }
+  ctx.restore();
+}
+
+function obsidianTitan(ctx, enemy, time) {
+  const stride = Math.sin(time * 2 + enemy.id * .7);
+  const material = activeArmor(enemy);
+  const health = Math.max(0, Math.min(1, enemy.shellHp / (enemy.maxShellHp || enemy.shellHp || 1)));
+  const plate = material === 'bronze' ? '#bf9b5f' : '#a67e70';
+  const trim = material === 'bronze' ? '#e1c38b' : '#d4b39b';
+  const plateEdge = material === 'bronze' ? '#897148' : '#7e6159';
+  ctx.save(); ctx.translate(enemy.x, enemy.y + Math.abs(stride) * .55);
+  ellipse(ctx, 1, 32, 28, 8, '#3443432d'); curseAura(ctx, enemy, time, 34);
+  ctx.save(); ctx.scale(.93, .93);
+  // Broad basalt limbs and heavy, changing armor keep this giant distinct from a carrier.
+  for (const side of [-1, 1]) {
+    const step = side * stride * 1.2;
+    roundRect(ctx, side * 10 - 6, 15 + step, 12, 16, 3, '#505768', '#394351', 1.2);
+    polygon(ctx, [[side * 10 - 8, 28 + step], [side * 10 + 7, 28 + step], [side * 10 + 9, 35 + step], [side * 10 - 9, 35 + step]], '#60687a', '#3f4a58', 1.2);
+    line(ctx, [[side * 10 - 5, 31 + step], [side * 10 + 5, 31 + step]], '#88909b', 1.2);
+  }
+  polygon(ctx, [[-18, -10], [18, -10], [19, 12], [11, 22], [-11, 22], [-19, 12]], '#51596d', '#354250', 1.4);
+  polygon(ctx, [[-17, -7], [-4, -10], [-3, 16], [-11, 19], [-17, 10]], '#6e7688');
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.translate(side * 22, -5); ctx.rotate(side * stride * .035);
+    polygon(ctx, [[-9, -6], [1, -11], [10, -7], [11, 4], [7, 10], [-7, 9], [-11, 2]], '#677184', '#3b4857', 1.3);
+    polygon(ctx, [[-8, -6], [1, -9], [8, -5], [7, -1], [-7, 0]], '#89909e');
+    roundRect(ctx, -7, 7, 14, 14, 3, '#555e71', '#3c4755', 1.1);
+    roundRect(ctx, -8, 15, 16, 7, 2, plate, plateEdge, .9);
+    polygon(ctx, [[-7, 21], [7, 21], [9, 29], [4, 33], [-6, 31], [-9, 26]], '#626c7d', '#3e4959', 1.1);
+    for (const x of [-3, 1, 5]) line(ctx, [[x, 24], [x + 1, 29]], '#414d5b', .8);
+    line(ctx, [[-4, 10], [-1, 13], [-4, 16]], '#93c9c35e', 1.1);
+    ctx.restore();
+  }
+  polygon(ctx, [[-13, -33], [-6, -39], [10, -37], [15, -30], [14, -13], [7, -7], [-9, -9], [-15, -18]], '#697284', '#3b4858', 1.4);
+  polygon(ctx, [[-13, -32], [-6, -37], [10, -35], [12, -29], [-10, -27]], '#8b94a0');
+  polygon(ctx, [[-13, -31], [-16, -42], [-8, -37], [-3, -44], [2, -36], [11, -40], [14, -31]], '#565c70', '#3d4657', 1.1);
+  line(ctx, [[-10, -29], [10, -29]], plate, 3.2);
+  roundRect(ctx, -10, -25, 20, 7, 2, '#354553');
+  ellipse(ctx, -5, -21.5, 2.8, 1.7, '#a3e3d4'); ellipse(ctx, 5, -21.5, 2.8, 1.7, '#a3e3d4');
+  line(ctx, [[-10, -26], [-2, -24]], '#485265', 2); line(ctx, [[10, -26], [2, -24]], '#485265', 2);
+  polygon(ctx, [[-1, -21], [2, -15], [-3, -15]], '#8993a0');
+  line(ctx, [[-5, -12], [5, -12]], '#435060', 1.3);
+  if (material) {
+    polygon(ctx, [[-15, -7], [-5, -10], [0, -6], [5, -10], [15, -7], [13, 10], [0, 18], [-13, 10]], plate, plateEdge, 1.3);
+    polygon(ctx, [[-12, -5], [-5, -7], [-2, -3], [-3, 11], [-10, 7]], trim);
+    line(ctx, [[1, -3], [10, -5]], trim, 1.3);
+    for (const [x, y] of [[-10, -1], [10, -1], [-8, 9], [8, 9]]) circle(ctx, x, y, 1.2, trim, plateEdge, .5);
+    if (health < .7) line(ctx, [[8, -7], [4, -3], [7, 1], [3, 6]], plateEdge, 1.4);
+    if (health < .35) line(ctx, [[-11, 3], [-6, 6], [-8, 10], [-3, 13]], plateEdge, 1.5);
+  }
+  polygon(ctx, [[0, -3], [5, 4], [0, 12], [-5, 4]], '#6e668b', '#d1b1df', .9);
+  polygon(ctx, [[0, 0], [2.5, 4], [0, 8], [-2.5, 4]], '#a9dfd0');
+  line(ctx, [[-12, -15], [-8, -18], [-10, -22]], '#a0cfc580', 1.1);
+  if (enemy.burnTime > 0) { flame(ctx, -20, 9, .5, time); flame(ctx, 18, 16, .46, time + 2); }
+  if (enemy.slowTime > 0) {
+    for (const side of [-1, 1]) {
+      ctx.beginPath(); ctx.ellipse(side * 10, 28, 9, 4.5, 0, .15, Math.PI * 1.9); ctx.strokeStyle = '#b8e5dd8c'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+  }
+  ctx.restore();
+  roundRect(ctx, -24, 38, 48, 4.5, 2.2, '#35445370');
+  roundRect(ctx, -24, 38, Math.max(1, 48 * health), 4.5, 2.2, material === 'bronze' ? '#dbb772' : '#c69a87');
+  armorMarks(ctx, enemy, 48, true);
+  ctx.restore();
+}
+
 function drawEnemy(ctx, enemy, time, path) {
   if (enemy.kind === 'blimp') { trojanConstruct(ctx, enemy, time, path); return; }
+  if (enemy.kind === 'harpy') { ashwingHarpy(ctx, enemy, time); return; }
+  if (enemy.kind === 'titan') { obsidianTitan(ctx, enemy, time); return; }
   const bob = Math.sin(time * 4 + enemy.id * 1.7) * 1.1;
   ctx.save(); ctx.translate(enemy.x, enemy.y + bob); ctx.rotate(Math.sin(time * 3 + enemy.id) * .065);
   ctx.scale(ENEMY_SCALE, ENEMY_SCALE);
@@ -688,6 +851,12 @@ function drawShot(ctx, shot) {
     line(ctx, [[shot.fromX, shot.fromY], [shot.x, shot.y]], '#f6ad5d66', 2.4);
     circle(ctx, shot.x, shot.y, 7, '#ffd88a33');
     flame(ctx, shot.x, shot.y, .46, 1 - life);
+  } else if (shot.type === 'hades') {
+    const dx = shot.x - shot.fromX; const dy = shot.y - shot.fromY; const length = Math.hypot(dx, dy) || 1;
+    const nx = -dy / length * 4; const ny = dx / length * 4;
+    const points = [[shot.fromX, shot.fromY], [shot.fromX + dx * .4 + nx, shot.fromY + dy * .4 + ny], [shot.fromX + dx * .72 - nx * .5, shot.fromY + dy * .72 - ny * .5], [shot.x, shot.y]];
+    line(ctx, points, '#9576d873', 3.2); line(ctx, points, '#c1eaddaa', 1.1);
+    circle(ctx, shot.x, shot.y, 7, '#a995dc22'); flame(ctx, shot.x, shot.y, .48, 1 - life, '#a18acd', '#bfeedd');
   } else if (shot.type === 'super') {
     const dx = shot.x - shot.fromX; const dy = shot.y - shot.fromY; const length = Math.hypot(dx, dy) || 1;
     const nx = -dy / length * 4; const ny = dx / length * 4;
@@ -727,6 +896,16 @@ function drawEffect(ctx, effect) {
     for (let i = 0; i < 9; i += 1) {
       const a = i * Math.PI * 2 / 9 + .3;
       flame(ctx, Math.cos(a) * radius, Math.sin(a) * radius, .25 + life * .2, progress * 2 + i);
+    }
+  } else if (effect.type === 'soul') {
+    circle(ctx, 0, 0, radius, '#9c82ca0f', '#b69bd6a3', 1.8);
+    circle(ctx, 0, 0, radius * .83, null, '#addfd280', 1.2);
+    circle(ctx, 0, 0, radius * .63, '#b4dacf08', '#cbd2e647', .8);
+    for (let i = 0; i < 10; i += 1) {
+      const a = i * Math.PI / 5 + progress * .25;
+      const x = Math.cos(a) * radius; const y = Math.sin(a) * radius;
+      flame(ctx, x, y, .25 + life * .2, progress * 2 + i, '#a18acd', '#c3f0df');
+      circle(ctx, Math.cos(a + .08) * radius * .94, Math.sin(a + .08) * radius * .94, 1 + life, '#d7efde88');
     }
   } else if (effect.type === 'leak') {
     circle(ctx, 0, 0, radius, '#f4876455', '#f88664', 2);

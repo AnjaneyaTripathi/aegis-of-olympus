@@ -45,3 +45,27 @@ Root cause: Area attacks gain efficiency against crowds, while extra enemies fun
 Fix: Scale curse-layer HP without increasing the reward per curse, add armor counters, and compare the unchanged traceCampaign policy with a separately improved earned-income strategy.
 Verification: The old policy now leaks on wave 4 and loses on wave 25; the counter strategy reaches Meadow wave 31 with 96 lives and all maps through wave 20.
 Reuse hint: Measure challenge and attainable counterplay independently; do not weaken the game merely to preserve a formerly effortless test strategy.
+
+## [2026-10-23] Separate current upgrades from historical caps
+Context: Aegis of Olympus five-tier upgrades and Hades progression.
+Signal: Extending upgrade arrays can silently strengthen old balance strategies, admit impossible historical saves, or break an inspector that assumes three stars.
+Root cause: Current progression, historical save validation, and baseline strategies serve different purposes and must not share a changing cap.
+Fix: Keep version 1/2 saves and comparison strategies capped at three; allow five tiers in version 3 and derive inspector limits from each god's upgrade catalog. Retain explicit historical investment fixtures and measure the new earned-income policy separately.
+Verification: All 51 tests pass; the frozen level-three policy loses on Meadow wave 35 while new powers clear wave 50. Browser checks cover all five Hades upgrades, max-tier reloads, mobile controls, and the renamed /aegis-of-olympus/ Pages path.
+Reuse hint: When adding progression, preserve old rules as fixed history and verify both affordable counterplay and high-level UI states.
+
+## [2026-10-23] Validate late difficulty against affordable counterplay
+Context: Aegis of Olympus post-wave-60 balance with five-tier gods.
+Signal: Repeated Hades purchases cleared wave 150 with 100 lives while enemies reached only about 12% of the route.
+Root cause: Enemy counts capped at 420, late speed grew slowly, and Poseidon's 88% slow multiplied the time available for unlimited area damage. More targets also funded more Hades.
+Fix: Preserve waves 1–60 with frozen settings/spawn fingerprints, then grow health, speed, and spawn budgets separately. Add slow-resistant Harpies and Titans, introduce Titans in small cohorts, and keep the 180-active-enemy limit separate from total wave size. Track original spawns separately from reinforcements so children cannot alter enemy quotas.
+Verification: The actual old wave-90 checkpoint now needs changes; a legal 26,790-coin response using its existing funds survives wave 91 with enemies reaching most of the route. Browser checks cover existing saves, new forecasts, both enemy armor stages, and mobile rendering.
+Reuse hint: A harder wave must offer a purchasable response; compare frozen defenses, continuing investment, and affordable adaptation before freezing balance values.
+
+## [2026-10-23] Match balance simulations to browser stepping
+Context: Aegis of Olympus step() substeps and cooldown timing.
+Signal: The same difficult wave-91 defense finished with 100 lives at 1/60-second or 0.05-second inputs, but 28 lives at 0.25-second inputs.
+Root cause: The existing variable substeps and cooldown resets make near-threshold combat sensitive to the supplied time-step schedule, especially through armor splits and targeting changes.
+Fix: Validate balance with browser-like step sizes as well as the coarse campaign helper. Assert robust survival and meaningful route pressure instead of an exact life total across different schedules. Global timing changes would alter the protected early waves and were outside this tuning change.
+Verification: The affordable counterplan survives at all three tested schedules without added money or lives.
+Reuse hint: Record simulation cadence alongside balance evidence; a deterministic engine is repeatable for a fixed input schedule, not necessarily invariant across schedules.

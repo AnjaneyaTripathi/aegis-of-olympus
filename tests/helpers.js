@@ -133,6 +133,45 @@ export function investOptimizedCampaign(state) {
       assert.equal(placeTower(state, value, spot.x, spot.y).ok, true);
     } else {
       const tower = state.towers[value];
+      assert.ok(tower.level < 3, 'the original optimized baseline is explicitly capped at level three');
+      if (state.cash < TOWERS[tower.type].upgrades[tower.level].cost) return;
+      assert.equal(upgradeTower(state, tower.id).ok, true);
+    }
+    plan.index += 1;
+  }
+}
+
+const latePlans = new WeakMap();
+export function investLateCampaign(state) {
+  let plan = latePlans.get(state);
+  if (!plan) {
+    plan = {
+      index: 0,
+      actions: [
+        ['buy', 'fire'], ['upgrade', 0], ['buy', 'bomb'], ['upgrade', 0],
+        ['buy', 'ice'], ['upgrade', 2], ['upgrade', 2], ['upgrade', 0],
+        ['upgrade', 1], ['upgrade', 1], ['upgrade', 1], ['buy', 'hades'],
+        ['upgrade', 0], ['upgrade', 2], ['upgrade', 2], ['upgrade', 3],
+        ['upgrade', 3], ['upgrade', 1], ['upgrade', 0], ['upgrade', 2],
+        ['upgrade', 3], ['upgrade', 1], ['upgrade', 3], ['upgrade', 3],
+      ],
+    };
+    latePlans.set(state, plan);
+  }
+  while (true) {
+    if (plan.index >= plan.actions.length) {
+      const index = state.towers.length;
+      plan.actions.push(['buy', 'hades'], ...Array.from({ length: 5 }, () => ['upgrade', index]));
+    }
+    const [action, value] = plan.actions[plan.index];
+    if (action === 'buy') {
+      if (state.cash < TOWERS[value].cost) return;
+      const spot = bestBuildSpot(state, value, value === 'fire');
+      if (!spot) return;
+      assert.equal(placeTower(state, value, spot.x, spot.y).ok, true);
+    } else {
+      const tower = state.towers[value];
+      assert.ok(tower.level < 5);
       if (state.cash < TOWERS[tower.type].upgrades[tower.level].cost) return;
       assert.equal(upgradeTower(state, tower.id).ok, true);
     }
@@ -164,6 +203,13 @@ export function traceCampaign(mapId = 'meadow', rounds = 31, invest = investForC
 export function playCampaign(mapId = 'meadow', rounds = 31) {
   const { state } = traceCampaign(mapId, rounds, investOptimizedCampaign);
   assert.equal(state.status, 'ready', `${mapId}: earned-income defense failed on wave ${state.round}`);
+  assert.equal(state.round, rounds);
+  return state;
+}
+
+export function playLateCampaign(mapId = 'meadow', rounds = 50) {
+  const { state } = traceCampaign(mapId, rounds, investLateCampaign);
+  assert.equal(state.status, 'ready', `${mapId}: late-game defense failed on wave ${state.round}`);
   assert.equal(state.round, rounds);
   return state;
 }

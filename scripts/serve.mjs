@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2);
 let built = false;
 let port = 5173;
-let base = '/';
+let base = args.includes('--dist') ? '/aegis-of-olympus/' : '/';
 
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
@@ -21,7 +21,7 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) {
   throw new Error('Port must be an integer between 0 and 65535.');
 }
 if (typeof base !== 'string' || !/^\/(?:[A-Za-z0-9_.~-]+\/)*$/.test(base) || base.split('/').some((part) => part === '.' || part === '..')) {
-  throw new Error('Base must start and end with a slash, for example /btd-local/.');
+  throw new Error('Base must start and end with a slash, for example /aegis-of-olympus/.');
 }
 
 const project = fileURLToPath(new URL('../', import.meta.url));

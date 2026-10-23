@@ -1,0 +1,11 @@
+{
+  "sourceEngineSha256": "b4d5316961300602029bc16aa853ae545f9c0ae654fe63d36495e1d5b88f610f",
+  "sourceHelperSha256": "18bfdbed89fef1f9af70f0e90fa6fe9e896e2d8e1848e30b50e600d606f80cca",
+  "capturedAt": "2026-10-23T10:59:39.120477+00:00",
+  "policy": "investLateCampaign, spending only starting coins, earned curse/armor rewards, and wave bonuses",
+  "checkpoints": [
+    "earned-wave60-meadow.json",
+    "earned-wave60-dusk.json",
+    "earned-wave90-meadow.json"
+  ]
+}

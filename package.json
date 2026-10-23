@@ -3,7 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "An endless Greek mythology tower defense game with cursed spirits and layered armor, ready for GitHub Pages.",
+  "description": "An endless Greek mythology tower defense game with eight gods, five upgrade levels, and layered enemy armor, ready for GitHub Pages.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AnjaneyaTripathi/aegis-of-olympus.git"
+  },
+  "homepage": "https://anjaneyatripathi.github.io/aegis-of-olympus/",
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "test": "node --test",

@@ -38,7 +38,7 @@ test('placement respects the map, occupied space, tower type, and available cash
   assert.deepEqual(state, beforeUnaffordable);
 });
 
-test('purchases, three upgrades, and selling account for the full investment', () => {
+test('purchases, five upgrades, and selling account for the full investment', () => {
   for (const [type, definition] of Object.entries(TOWERS)) {
     const state = createGame();
     const totalCost = definition.cost + definition.upgrades.reduce((sum, upgrade) => sum + upgrade.cost, 0);
@@ -51,11 +51,16 @@ test('purchases, three upgrades, and selling account for the full investment', (
     const originalRange = getTowerStats(tower).range;
     for (const [index, upgrade] of definition.upgrades.entries()) {
       const beforeCash = state.cash;
+      state.cash = upgrade.cost - 1;
+      const unaffordable = structuredClone(state);
+      assert.equal(upgradeTower(state, tower.id).ok, false);
+      assert.deepEqual(state, unaffordable);
+      state.cash = beforeCash;
       assert.equal(upgradeTower(state, tower.id).ok, true);
       assert.equal(tower.level, index + 1);
       assert.equal(state.cash, beforeCash - upgrade.cost);
     }
-    assert.equal(tower.level, 3);
+    assert.equal(tower.level, 5);
     assert.equal(state.cash, 0);
     assert.equal(tower.invested, totalCost);
     assert.ok(getTowerStats(tower).range >= originalRange);
@@ -191,7 +196,7 @@ test('malformed checkpoints are rejected without throwing', () => {
     for (const value of values) invalid.push({ ...checkpoint, [field]: value });
   }
   for (const change of [
-    { type: 'missing' }, { type: ['dart'] }, { level: -1 }, { level: 4 }, { level: 0.5 },
+    { type: 'missing' }, { type: ['dart'] }, { level: -1 }, { level: 6 }, { level: 0.5 },
     { x: NaN }, { x: PATH[1][0], y: PATH[1][1] }, { invested: -1 },
   ]) {
     invalid.push({ ...checkpoint, towers: [{ ...checkpoint.towers[0], ...change }] });

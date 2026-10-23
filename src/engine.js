@@ -12,10 +12,14 @@ export const PATH = getMap(DEFAULT_MAP_ID).path;
 
 export const BLOON_COLORS = ['#ffffff', '#f65b68', '#56b7ef', '#66ce91', '#ffd65c', '#f894cf', '#596078', '#a397e8'];
 const SPEEDS = [0, 64, 80, 98, 125, 145, 115, 132];
-const MAX_LEVEL = 3;
+export const MAX_LEVEL = 5;
 const MAX_SHOTS = 180;
 const MAX_EFFECTS = 200;
 const MAX_BLOONS = 180;
+export const ENEMY_FAMILIES = Object.freeze({
+  normal: 'spirit', bronze: 'armored', frost: 'spirit', ceramic: 'armored',
+  blimp: 'giant', harpy: 'raider', titan: 'giant',
+});
 export const MAP_DIFFICULTY = {
   meadow: { health: 1, speed: 1, density: 1 },
   creek: { health: 1, speed: 1, density: 1 },
@@ -47,6 +51,8 @@ export const TOWERS = {
       { name: 'Sharpened arrows', cost: 200, description: 'Golden arrows pierce two layers at once.' },
       { name: 'Sun sight', cost: 360, description: 'Longer reach and a quicker bow.' },
       { name: "Apollo's volley", cost: 650, description: 'A swift volley of three-layer arrows.' },
+      { name: 'Radiant barrage', cost: 1800, description: 'Three powerful arrows strike different invaders at once.' },
+      { name: 'Chariot of the sun', cost: 4500, description: 'Five searing arrows, immense reach, and relentless volleys.' },
     ],
   },
   tack: {
@@ -56,6 +62,8 @@ export const TOWERS = {
       { name: 'Longer blades', cost: 240, description: 'Spinning blades reach a wider circle.' },
       { name: 'Twin edges', cost: 420, description: 'Every blade cuts through two layers.' },
       { name: 'Whirlwind', cost: 780, description: 'Faster bursts of three-layer blades.' },
+      { name: 'Spartan tempest', cost: 1900, description: 'Wider, faster storms of six-layer blades.' },
+      { name: 'God of war', cost: 4800, description: 'A vast, relentless ring of ten-layer blades.' },
     ],
   },
   ice: {
@@ -65,6 +73,8 @@ export const TOWERS = {
       { name: 'Rising tide', cost: 240, description: 'Wider waters slow enemies for longer.' },
       { name: 'Undertow', cost: 440, description: 'Two-layer waves with a stronger slowing current.' },
       { name: 'Tsunami', cost: 860, description: 'Frequent tidal surges across a huge area.' },
+      { name: 'Abyssal current', cost: 2000, description: 'Wider surges drag invaders to one fifth of their speed.' },
+      { name: 'Earthshaker', cost: 5200, description: 'Overwhelming tides nearly halt ordinary invaders; Wraiths and late elites resist.' },
     ],
   },
   bomb: {
@@ -74,6 +84,8 @@ export const TOWERS = {
       { name: 'Bigger boom', cost: 340, description: 'A larger blast with three-layer damage.' },
       { name: 'Quick fuse', cost: 560, description: 'Faster reloads and a little more range.' },
       { name: 'Meteor shot', cost: 1050, description: 'Huge explosions shatter five cursed layers.' },
+      { name: 'Olympian forge', cost: 2400, description: 'Ten-layer blasts deal double damage to giants.' },
+      { name: 'Worldbreaker', cost: 6200, description: 'Huge eighteen-layer blasts deal triple damage to giants.' },
     ],
   },
   super: {
@@ -83,6 +95,8 @@ export const TOWERS = {
       { name: 'Charged bolts', cost: 900, description: 'Long-range lightning pierces two layers.' },
       { name: 'Thunderclap', cost: 1500, description: 'A much faster storm of lightning bolts.' },
       { name: 'Storm king', cost: 2700, description: 'Three-layer lightning at dazzling speed.' },
+      { name: 'Forked thunder', cost: 4500, description: 'Every attack strikes three different invaders with lightning.' },
+      { name: 'Wrath of Olympus', cost: 10000, description: 'Six powerful lightning bolts sweep the battlefield at once.' },
     ],
   },
   plane: {
@@ -92,6 +106,8 @@ export const TOWERS = {
       { name: 'Winged sandals', cost: 440, description: 'Longer reach and two-layer sky bolts.' },
       { name: 'Swift messenger', cost: 780, description: 'Faster attacks across a wider patrol.' },
       { name: 'Sky herald', cost: 1400, description: 'A swift stream of three-layer sky bolts.' },
+      { name: 'Celestial courier', cost: 2200, description: 'Three sky bolts per attack across a wider patrol.' },
+      { name: 'Beyond the horizon', cost: 5500, description: 'Five six-layer sky bolts strike at breathtaking speed.' },
     ],
   },
   fire: {
@@ -101,6 +117,19 @@ export const TOWERS = {
       { name: 'Sacred embers', cost: 420, description: 'Stronger flames burn longer and reach farther.' },
       { name: 'Blazing hearth', cost: 680, description: 'Faster pulses strike two layers at once.' },
       { name: 'Eternal flame', cost: 1250, description: 'A wide ring of fierce, long-lasting fire.' },
+      { name: 'Sacred inferno', cost: 2400, description: 'Wider pulses ignite eighteen damage per second of sacred fire.' },
+      { name: 'Heart of Olympus', cost: 6500, description: 'A vast hearth burns for thirty-two damage per second.' },
+    ],
+  },
+  hades: {
+    name: 'Hades', cost: 6000, range: 190, interval: 1.1, damage: 14,
+    color: '#9576d8', description: 'Soul-fire crushes armored crowds, melts bronze, and deals triple damage to giants.',
+    upgrades: [
+      { name: 'Stygian embers', cost: 3200, description: 'Twenty-layer soul-fire erupts across a larger area.' },
+      { name: 'Gates of Erebus', cost: 4800, description: 'Faster twenty-four-layer blasts and stronger damage against giants.' },
+      { name: 'Lord of the dead', cost: 7000, description: 'Thirty-six-layer blasts deal quadruple damage to giants.' },
+      { name: 'Tartarus unleashed', cost: 11000, description: 'Vast, rapid eruptions shatter fifty-two layers at once.' },
+      { name: 'King of the underworld', cost: 18000, description: 'Eighty-layer soul-fire deals sixfold damage to giants.' },
     ],
   },
 };
@@ -110,17 +139,21 @@ export function getTowerStats(tower) {
   const base = TOWERS[tower?.type];
   if (!base) return null;
   const level = Math.max(0, Math.min(MAX_LEVEL, tower.level || 0));
-  const stats = { range: base.range, interval: base.interval, damage: base.damage, splash: 0, slowFactor: 1, slowDuration: 0 };
+  const stats = { range: base.range, interval: base.interval, damage: base.damage, splash: 0, slowFactor: 1, slowDuration: 0, targets: 1, bossDamage: 1, damageType: tower.type };
   switch (tower.type) {
     case 'dart':
       if (level >= 1) stats.damage = 2;
       if (level >= 2) { stats.range = 150; stats.interval = 0.52; }
       if (level >= 3) { stats.damage = 3; stats.interval = 0.4; }
+      if (level >= 4) { stats.range = 175; stats.interval = 0.32; stats.damage = 4; stats.targets = 3; }
+      if (level >= 5) { stats.range = 205; stats.interval = 0.24; stats.damage = 6; stats.targets = 5; }
       break;
     case 'tack':
       if (level >= 1) stats.range = 102;
       if (level >= 2) stats.damage = 2;
       if (level >= 3) { stats.damage = 3; stats.interval = 0.68; }
+      if (level >= 4) { stats.range = 126; stats.interval = 0.5; stats.damage = 6; }
+      if (level >= 5) { stats.range = 155; stats.interval = 0.32; stats.damage = 10; }
       break;
     case 'ice':
       stats.slowFactor = 0.55;
@@ -128,17 +161,23 @@ export function getTowerStats(tower) {
       if (level >= 1) { stats.range = 119; stats.slowDuration = 3.2; }
       if (level >= 2) { stats.damage = 2; stats.slowFactor = 0.35; }
       if (level >= 3) { stats.range = 139; stats.interval = 1.05; }
+      if (level >= 4) { stats.range = 165; stats.interval = 0.8; stats.damage = 4; stats.slowFactor = 0.2; stats.slowDuration = 4; }
+      if (level >= 5) { stats.range = 195; stats.interval = 0.65; stats.damage = 7; stats.slowFactor = 0.12; stats.slowDuration = 4.5; }
       break;
     case 'bomb':
       stats.splash = 47;
       if (level >= 1) { stats.splash = 62; stats.damage = 3; }
       if (level >= 2) { stats.interval = 0.95; stats.range = 151; }
       if (level >= 3) { stats.splash = 77; stats.damage = 5; }
+      if (level >= 4) { stats.range = 180; stats.interval = 0.78; stats.damage = 10; stats.splash = 100; stats.bossDamage = 2; }
+      if (level >= 5) { stats.range = 205; stats.interval = 0.58; stats.damage = 18; stats.splash = 125; stats.bossDamage = 3; }
       break;
     case 'super':
       if (level >= 1) { stats.range = 172; stats.damage = 2; }
       if (level >= 2) stats.interval = 0.1;
       if (level >= 3) { stats.range = 189; stats.damage = 3; stats.interval = 0.08; }
+      if (level >= 4) { stats.range = 220; stats.damage = 4; stats.interval = 0.075; stats.targets = 3; }
+      if (level >= 5) { stats.range = 255; stats.damage = 7; stats.interval = 0.055; stats.targets = 6; }
       break;
     case 'plane':
       stats.orbitRadiusX = 90;
@@ -147,6 +186,8 @@ export function getTowerStats(tower) {
       if (level >= 1) { stats.range = 158; stats.damage = 2; }
       if (level >= 2) { stats.interval = 0.2; stats.orbitRadiusX = 106; stats.orbitRadiusY = 64; }
       if (level >= 3) { stats.range = 178; stats.damage = 3; stats.interval = 0.15; }
+      if (level >= 4) { stats.range = 195; stats.damage = 4; stats.interval = 0.12; stats.targets = 3; stats.orbitRadiusX = 120; stats.orbitRadiusY = 72; }
+      if (level >= 5) { stats.range = 220; stats.damage = 6; stats.interval = 0.09; stats.targets = 5; }
       break;
     case 'fire':
       stats.burnDps = 3;
@@ -154,6 +195,18 @@ export function getTowerStats(tower) {
       if (level >= 1) { stats.range = 116; stats.burnDps = 5; stats.burnDuration = 3; }
       if (level >= 2) { stats.damage = 2; stats.interval = 1; }
       if (level >= 3) { stats.range = 134; stats.damage = 3; stats.burnDps = 9; stats.burnDuration = 3.5; }
+      if (level >= 4) { stats.range = 160; stats.interval = 0.8; stats.damage = 5; stats.burnDps = 18; stats.burnDuration = 4; }
+      if (level >= 5) { stats.range = 190; stats.interval = 0.6; stats.damage = 8; stats.burnDps = 32; stats.burnDuration = 4.5; }
+      break;
+    case 'hades':
+      stats.damageType = 'fire';
+      stats.splash = 100;
+      stats.bossDamage = 3;
+      if (level >= 1) { stats.range = 205; stats.damage = 20; stats.splash = 112; }
+      if (level >= 2) { stats.interval = 0.85; stats.damage = 24; stats.bossDamage = 3.5; }
+      if (level >= 3) { stats.range = 225; stats.interval = 0.8; stats.damage = 36; stats.splash = 125; stats.bossDamage = 4; }
+      if (level >= 4) { stats.range = 250; stats.interval = 0.65; stats.damage = 52; stats.splash = 145; stats.bossDamage = 4.5; }
+      if (level >= 5) { stats.range = 280; stats.interval = 0.5; stats.damage = 80; stats.splash = 165; stats.bossDamage = 6; }
       break;
   }
   return stats;
@@ -295,14 +348,34 @@ export function waveInfo(round, mapId = DEFAULT_MAP_ID) {
   const speedScale = Math.min(4.5, 1.32 * (1 + Math.min(number - 1, 50) * 0.025 + Math.sqrt(Math.max(0, number - 51)) * 0.024) * difficulty.speed);
   const layerHealth = Math.min(1e6, 1 + Math.max(0, number - 10) * 0.1 * difficulty.health);
   const threats = [];
-  if (number >= 6) threats.push({ kind: 'bronze', name: 'Bronze Sentinels', hint: 'Bronze plates yield only to forge bombs and sacred fire.' });
+  if (number >= 6) threats.push({ kind: 'bronze', name: 'Bronze Sentinels', hint: 'Bronze plates yield to forge bombs, sacred fire, and soul-fire.' });
   if (number >= 9) threats.push({ kind: 'frost', name: 'Northwind Wraiths', hint: "Wraiths ignore Poseidon's damage and slowing tides." });
   if (number >= 14) threats.push({ kind: 'ceramic', name: 'Amphora Knights', hint: 'Animated pottery protects several cursed layers.' });
   if (number >= 24) threats.push({ kind: 'blimp', name: 'Trojan Constructs', hint: 'Break every plate to release two Amphora Knights.' });
   if (number >= 12) threats.push({ kind: 'fortified', name: number >= 18 ? 'Mixed armor' : 'Layered armor', hint: number >= 18 ? 'Clay can hide bronze: keep fire or forge bombs ready.' : 'Sentinels now wear two armor stages.' });
   const descriptions = ['Shades approach. Apollo is a dependable first defender.', 'Blue Shades conceal a second curse beneath the first.', 'Green Shades carry three curses and move faster.', 'Swift yellow Shades test every bend of your defense.', 'Pink Shades rush the sanctuary at great speed.', 'Dark Shades carry six curses. Bring stronger powers.', 'Seven curses bind the strongest Shades.'];
-  const introduction = { 6: 'Bronze Sentinels approach. Bring Hephaestus or Hestia.', 9: 'Northwind Wraiths ignore Poseidon. Mix your defenders.', 12: 'Fortified Sentinels carry two separate armor stages.', 14: 'Amphora Knights protect their curses with thick pottery.', 18: 'Layered pottery now conceals resistant bronze armor.', 24: 'Trojan Constructs release two Knights after every plate breaks.' }[number];
-  return { round: number, mapId: selectedMap, total, interval, bonus, maxLayer, threats, healthScale, speedScale, layerHealth, difficulty, description: introduction || (number > 30 ? 'The siege intensifies. Deeper curses and layered armor approach.' : descriptions[maxLayer - 1]) };
+  const introduction = { 6: 'Bronze Sentinels approach. Use forge bombs or divine fire.', 9: 'Northwind Wraiths ignore Poseidon. Mix your defenders.', 12: 'Fortified Sentinels carry two separate armor stages.', 14: 'Amphora Knights protect their curses with thick pottery.', 18: 'Layered pottery now conceals resistant bronze armor.', 24: 'Trojan Constructs release two Knights after every plate breaks.' }[number];
+  const wave = { round: number, mapId: selectedMap, total, interval, bonus, maxLayer, threats, healthScale, speedScale, layerHealth, difficulty, description: introduction || (number > 30 ? 'The siege intensifies. Deeper curses and layered armor approach.' : descriptions[maxLayer - 1]) };
+  // Preserve the complete established progression through wave sixty. Later
+  // armies grow in several dimensions without increasing simultaneous actors.
+  if (number > 60) {
+    const late = number - 60;
+    const pressure = 1 + late * 0.045 + late * late * 0.0008;
+    wave.total = Math.min(2400, Math.ceil(total * (1 + late * 0.012 + late * late * 0.00009)));
+    wave.interval = Math.max(0.02, interval / (1 + late * 0.012));
+    wave.healthScale = Math.min(1e9, healthScale * pressure);
+    wave.layerHealth = Math.min(1e6, layerHealth * pressure);
+    wave.speedScale = Math.min(16, speedScale * (1 + late * 0.012 + late * late * 0.000035));
+    if (number >= 65) threats.push({ kind: 'harpy', name: 'Ashwing Harpies', hint: 'Fast layered raiders resist deep slows. Cover the exit.' });
+    if (number >= 75) {
+      threats.push({ kind: 'titan', name: 'Obsidian Titans', hint: 'Slow-resistant giants release two Trojan Constructs.' });
+      wave.titanQuota = Math.min(Math.floor(wave.total / 10), 2 + (number - 75) * 2);
+    }
+    wave.description = number === 65 ? 'Ashwing Harpies dive into battle. Their armor hides swift cursed wings.'
+      : number === 75 ? 'Obsidian Titans approach. Giant-slaying powers must break every plate.'
+        : 'The invasion accelerates: larger armies, deeper curses, and relentless armor.';
+  }
+  return wave;
 }
 
 export function startWave(state) {
@@ -312,6 +385,7 @@ export function startWave(state) {
   state.round += 1;
   const info = waveInfo(state.round, state.mapId);
   state.wave = { ...info, spawned: 0, remaining: info.total, elapsed: 0, nextSpawn: 0.25, pendingChildren: [] };
+  if (state.round > 60) Object.assign(state.wave, { primaryTotal: info.total, primarySpawned: 0 });
   state.status = 'running';
   return { ok: true };
 }
@@ -348,12 +422,17 @@ function createEnemy(state, kind, layer, distance = 0) {
     armor.push(plate('ceramic', 130, 20));
     if (state.round >= 24) armor.push(plate('bronze', 12));
     if (state.round >= 36) armor.push(plate('ceramic', 30));
+  } else if (kind === 'harpy') {
+    armor.push(plate('ceramic', 10), plate('bronze', 4));
+    if (state.round >= 95) armor.push(plate('ceramic', 6));
+  } else if (kind === 'titan') {
+    armor.push(plate('ceramic', 175, 24), plate('bronze', 39, 6), plate('ceramic', 77, 12));
   }
   const outer = armor[0];
   const shellHp = outer?.hp || 0;
   const layerHp = state.wave.layerHealth || 1;
   const position = pointAt(distance, mapGeometry.get(state.mapId));
-  return {
+  const enemy = {
     id: allocateId(state), ...position, distance, layer, maxLayer: layer, kind,
     shellHp, maxShellHp: shellHp, armorKind: outer?.kind || null,
     armorReward: outer?.reward || 0, armorLayers: armor.slice(1),
@@ -361,6 +440,9 @@ function createEnemy(state, kind, layer, distance = 0) {
     layerHp, maxLayerHp: layerHp, slowTime: 0, slowFactor: 1,
     burnTime: 0, burnDps: 0, burnSourceId: null,
   };
+  if (kind === 'harpy') Object.assign(enemy, { baseSpeed: 170, slowFloor: 0.55 });
+  if (kind === 'titan') Object.assign(enemy, { baseSpeed: 65, slowFloor: 0.8 });
+  return enemy;
 }
 
 function spawnPendingChildren(state) {
@@ -373,15 +455,21 @@ function spawnPendingChildren(state) {
 
 function spawnBloon(state) {
   const maxLayer = state.wave.maxLayer || waveInfo(state.round, state.mapId).maxLayer;
-  const index = state.wave.spawned;
+  const index = state.wave.primarySpawned ?? state.wave.spawned;
   const layer = state.round === 1 ? 1 : Math.max(1, maxLayer - (index % 5 === 0 ? 2 : index % 3 === 0 ? 1 : 0));
   let kind = 'normal';
-  if (state.round >= 24 && (index + 1) % Math.max(8, 28 - Math.floor((state.round - 24) / 3)) === 0) kind = 'blimp';
+  const titanQuota = state.wave.titanQuota || 0;
+  const giantSlot = titanQuota > 0 && Math.floor((index + 1) * titanQuota / state.wave.primaryTotal) > Math.floor(index * titanQuota / state.wave.primaryTotal);
+  const constructInterval = state.round > 60 ? Math.max(5, 8 - Math.floor((state.round - 60) / 15)) : Math.max(8, 28 - Math.floor((state.round - 24) / 3));
+  if (giantSlot) kind = 'titan';
+  else if (state.round >= 65 && index % Math.max(5, 11 - Math.floor((state.round - 65) / 6)) === 3) kind = 'harpy';
+  else if (state.round >= 24 && (index + 1) % constructInterval === 0) kind = 'blimp';
   else if (state.round >= 14 && index % (state.round >= 22 ? 4 : 6) === (state.round >= 22 ? 1 : 3)) kind = 'ceramic';
   else if (state.round >= 9 && index % (state.round >= 18 ? 6 : 8) === 4) kind = 'frost';
   else if (state.round >= 6 && index % (state.round >= 12 ? 5 : 7) === 2) kind = 'bronze';
-  state.bloons.push(createEnemy(state, kind, kind === 'blimp' ? 7 : layer));
+  state.bloons.push(createEnemy(state, kind, ENEMY_FAMILIES[kind] === 'giant' ? 7 : layer));
   state.wave.spawned += 1;
+  if (state.wave.primarySpawned !== undefined) state.wave.primarySpawned += 1;
 }
 
 function effect(state, type, x, y, radius, color, ttl = 0.3) {
@@ -402,10 +490,11 @@ function award(state, tower, amount) {
   if (tower) tower.pops = Math.min(Number.MAX_SAFE_INTEGER, tower.pops + amount);
 }
 
-function splitBlimp(state, bloon) {
+function splitGiant(state, bloon) {
   const pending = state.wave.pendingChildren ||= [];
+  const kind = bloon.kind === 'titan' ? 'blimp' : 'ceramic';
   for (let index = 0; index < 2; index += 1) {
-    pending.push({ kind: 'ceramic', layer: 7, distance: Math.max(0, bloon.distance - (index + 1) * 10) });
+    pending.push({ kind, layer: 7, distance: Math.max(0, bloon.distance - (index + 1) * 10) });
   }
   // Include children in both totals so the wave cannot finish with offspring queued.
   state.wave.total += 2;
@@ -437,8 +526,8 @@ function hit(state, tower, bloon, damage, damageType = tower?.type) {
       bloon.armorKind = null;
       bloon.maxShellHp = 0;
       bloon.armorReward = 0;
-      if (bloon.kind === 'blimp') {
-        splitBlimp(state, bloon);
+      if (ENEMY_FAMILIES[bloon.kind] === 'giant') {
+        splitGiant(state, bloon);
         return;
       }
     }
@@ -458,7 +547,12 @@ function hit(state, tower, bloon, damage, damageType = tower?.type) {
   if (bloon.layer !== previousLayer) effect(state, 'pop', bloon.x, bloon.y, bloon.layer === 0 ? 12 : 7, BLOON_COLORS[previousLayer], bloon.layer === 0 ? 0.32 : 0.18);
 }
 
-function fire(state, tower, stats, target) {
+function strike(state, tower, stats, enemy) {
+  const multiplier = ENEMY_FAMILIES[enemy.kind] === 'giant' ? stats.bossDamage : 1;
+  hit(state, tower, enemy, stats.damage * multiplier, stats.damageType);
+}
+
+function fire(state, tower, stats, target, targets = [target]) {
   const position = getTowerPosition(tower, state.time);
   tower.angle = Math.atan2(target.y - position.y, target.x - position.x);
   if (tower.type === 'ice' || tower.type === 'tack' || tower.type === 'fire') {
@@ -468,14 +562,14 @@ function fire(state, tower, stats, target) {
       for (const bloon of nearby) {
         if (bloon.kind === 'frost') continue;
         bloon.slowTime = Math.max(bloon.slowTime, stats.slowDuration);
-        bloon.slowFactor = Math.min(bloon.slowFactor || 1, stats.slowFactor);
-        hit(state, tower, bloon, stats.damage);
+        bloon.slowFactor = Math.max(bloon.slowFloor || 0, Math.min(bloon.slowFactor || 1, stats.slowFactor));
+        strike(state, tower, stats, bloon);
       }
     } else if (tower.type === 'fire') {
       effect(state, 'fire', tower.x, tower.y, stats.range, '#f6a34f', 0.45);
       shot(state, tower, target);
       for (const bloon of nearby) {
-        hit(state, tower, bloon, stats.damage);
+        strike(state, tower, stats, bloon);
         if (bloon.layer <= 0) continue;
         if (!bloon.burnTime || stats.burnDps >= (bloon.burnDps || 0)) {
           bloon.burnDps = stats.burnDps;
@@ -488,17 +582,20 @@ function fire(state, tower, stats, target) {
         const angle = index * Math.PI / 4;
         shot(state, tower, { x: tower.x + Math.cos(angle) * stats.range, y: tower.y + Math.sin(angle) * stats.range });
       }
-      nearby.forEach((bloon) => hit(state, tower, bloon, stats.damage));
+      nearby.forEach((bloon) => strike(state, tower, stats, bloon));
     }
-  } else if (tower.type === 'bomb') {
+  } else if (tower.type === 'bomb' || tower.type === 'hades') {
     shot(state, tower, target);
-    effect(state, 'blast', target.x, target.y, stats.splash, '#ffd18c', 0.4);
+    effect(state, tower.type === 'hades' ? 'soul' : 'blast', target.x, target.y, stats.splash, tower.type === 'hades' ? '#a58ae8' : '#ffd18c', tower.type === 'hades' ? 0.55 : 0.4);
     for (const bloon of state.bloons) {
-      if (bloon.layer > 0 && Math.hypot(bloon.x - target.x, bloon.y - target.y) <= stats.splash) hit(state, tower, bloon, stats.damage);
+      if (bloon.layer > 0 && Math.hypot(bloon.x - target.x, bloon.y - target.y) <= stats.splash) strike(state, tower, stats, bloon);
     }
   } else {
-    shot(state, tower, target);
-    hit(state, tower, target, stats.damage);
+    for (const enemy of targets) {
+      if (enemy.layer <= 0) continue;
+      shot(state, tower, enemy);
+      strike(state, tower, stats, enemy);
+    }
   }
 }
 
@@ -527,14 +624,14 @@ function tick(state, dt) {
       hit(state, state.towers.find((tower) => tower.id === bloon.burnSourceId), bloon, duration * (bloon.burnDps || 0), 'fire');
     }
     if (bloon.layer <= 0) continue;
-    const slowing = bloon.slowTime > 0 ? bloon.slowFactor || 0.55 : 1;
+    const slowing = bloon.slowTime > 0 ? Math.max(bloon.slowFloor || 0, bloon.slowFactor || 0.55) : 1;
     bloon.slowTime = Math.max(0, bloon.slowTime - dt);
     if (!bloon.slowTime) bloon.slowFactor = 1;
-    const speed = bloon.kind === 'blimp' ? 44 : bloon.kind === 'ceramic' && bloon.shellHp > 0 ? 88 : SPEEDS[bloon.layer];
+    const speed = bloon.baseSpeed ?? (bloon.kind === 'blimp' ? 44 : bloon.kind === 'ceramic' && bloon.shellHp > 0 ? 88 : SPEEDS[bloon.layer]);
     bloon.distance += speed * info.speedScale * slowing * dt;
     Object.assign(bloon, pointAt(bloon.distance, route));
     if (bloon.distance >= route.length) {
-      const shellPenalty = bloon.shellHp > 0 ? ({ bronze: 2, ceramic: 3, blimp: 25 }[bloon.kind] || 0) : 0;
+      const shellPenalty = bloon.shellHp > 0 ? ({ bronze: 2, ceramic: 3, blimp: 25, harpy: 2, titan: 65 }[bloon.kind] || 0) : 0;
       state.lives = Math.max(0, state.lives - bloon.layer - shellPenalty);
       bloon.layer = 0;
       const exit = route.path.at(-1);
@@ -556,11 +653,20 @@ function tick(state, dt) {
     const stats = getTowerStats(tower);
     const position = getTowerPosition(tower, state.time);
     let target = null;
+    const targets = [];
     for (const bloon of state.bloons) {
-      if (bloon.layer > 0 && (!target || bloon.distance > target.distance) && Math.hypot(bloon.x - position.x, bloon.y - position.y) <= stats.range) target = bloon;
+      if (stats.targets === 1 && target && bloon.distance <= target.distance) continue;
+      if (bloon.layer <= 0 || Math.hypot(bloon.x - position.x, bloon.y - position.y) > stats.range) continue;
+      if (!target || bloon.distance > target.distance) target = bloon;
+      if (stats.targets > 1) targets.push(bloon);
     }
     if (target) {
-      fire(state, tower, stats, target);
+      if (stats.targets > 1) {
+        targets.sort((first, second) => second.distance - first.distance || first.id - second.id);
+        targets.length = Math.min(targets.length, stats.targets);
+        target = targets[0];
+      }
+      fire(state, tower, stats, target, stats.targets > 1 ? targets : [target]);
       tower.cooldown = stats.interval;
     }
   }
@@ -628,7 +734,7 @@ export function restoreGame(input) {
     const state = createGame(legacy ? DEFAULT_MAP_ID : data.mapId);
     const ids = new Set();
     for (const saved of data.towers) {
-      if (!saved || typeof saved !== 'object' || Array.isArray(saved) || typeof saved.type !== 'string' || !Object.hasOwn(TOWERS, saved.type) || !integer(saved.level, 0, MAX_LEVEL)) return null;
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved) || typeof saved.type !== 'string' || !Object.hasOwn(TOWERS, saved.type) || !integer(saved.level, 0, data.version < 3 ? 3 : MAX_LEVEL)) return null;
       if (legacy && !Object.hasOwn(LEGACY_COSTS, saved.type)) return null;
       if (data.version === 2 && !Object.hasOwn(HISTORICAL_COSTS_V2, saved.type)) return null;
       if (!integer(saved.id, 1, countLimit) || ids.has(saved.id) || !integer(saved.pops, 0, data.pops) || !Number.isFinite(saved.angle)) return null;
